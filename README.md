@@ -452,6 +452,6 @@ This project is distributed under the **MIT License**. See the [`LICENSE`](LICEN
 
 **Built with purpose. Designed for the modern fashion experience.**
 
-<sub>© D.A STORE — Clothing & Fashion</sub>
+<sub>© D.A STORE — Clothing & Fashio Hubn</sub>
 
 </div>
