@@ -26,11 +26,11 @@ const groups = [
     label: 'OPERATIONS',
     icon: Store,
     items: [
-      { label: 'Suppliers', icon: Truck },
-      { label: 'Pricing', icon: Tags },
-      { label: 'Promotions', icon: CircleDollarSign },
-      { label: 'Stores', icon: Store },
-      { label: 'Staff', icon: Users },
+      { label: 'Suppliers', to: '/operations/suppliers', icon: Truck, key: 'suppliers', adminOnly: true },
+      { label: 'Pricing', to: '/operations/pricing', icon: Tags, key: 'pricing', adminOnly: true },
+      { label: 'Promotions', to: '/operations/promotions', icon: CircleDollarSign, key: 'promotions', adminOnly: true },
+      { label: 'Stores', to: '/operations/stores', icon: Store, key: 'stores', adminOnly: true },
+      { label: 'Staff', to: '/operations/staff', icon: Users, key: 'staff', adminOnly: true },
     ],
   },
   {
@@ -39,8 +39,8 @@ const groups = [
     icon: ShoppingBag,
     items: [
       { label: 'Online Store', to: '/', icon: ExternalLink, key: 'online' },
-      { label: 'Mobile App', icon: Activity },
-      { label: 'Marketplaces', icon: Store },
+      { label: 'Mobile App', to: '/tools/mobile', icon: Activity, key: 'mobile', adminOnly: true },
+      { label: 'Marketplaces', to: '/tools/marketplaces', icon: Store, key: 'marketplaces', adminOnly: true },
     ],
   },
   {
@@ -48,9 +48,9 @@ const groups = [
     label: 'SYSTEM',
     icon: Settings,
     items: [
-      { label: 'Reports', icon: BarChart3 },
-      { label: 'Integrations', icon: Activity },
-      { label: 'Settings', icon: Settings },
+      { label: 'Reports', to: '/tools/reports', icon: BarChart3, key: 'reports', adminOnly: true },
+      { label: 'Integrations', to: '/tools/integrations', icon: Activity, key: 'integrations', adminOnly: true },
+      { label: 'Settings', to: '/tools/settings', icon: Settings, key: 'settings', adminOnly: true },
     ],
   },
 ];
@@ -65,6 +65,8 @@ function isActive(key, location) {
   if (key === 'products') return location.pathname === '/admin' && tab !== 'orders' && tab !== 'inventory';
   if (key === 'customers') return location.pathname === '/payments';
   if (key === 'online') return false;
+  if (['suppliers','pricing','promotions','stores','staff'].includes(key)) return location.pathname === `/operations/${key}`;
+  if (['mobile','marketplaces','reports','integrations','settings'].includes(key)) return location.pathname === `/tools/${key === 'mobile' ? 'mobile' : key}`;
   return false;
 }
 
@@ -101,8 +103,8 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile, isA
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const active = item.key ? isActive(item.key, location) : false;
-                      const adminOnly = ['orders', 'products', 'inventory'].includes(item.key) && !isAdmin;
-                      const common = `flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[12px] transition-colors duration-150 ${collapsed ? 'justify-center' : ''} ${active ? 'bg-[#FF7818] font-semibold text-white shadow-md shadow-orange-950/25' : item.to ? 'text-[#91A0B5] hover:bg-[#151F2B] hover:text-[#F5F7FA]' : 'cursor-not-allowed text-[#91A0B5]/55'}`;
+                      const adminOnly = (item.adminOnly || ['orders', 'products', 'inventory'].includes(item.key)) && !isAdmin;
+                      const common = `flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[12px] transition-colors duration-150 ${collapsed ? 'justify-center' : ''} ${active ? 'bg-[#FF7818] font-semibold text-white shadow-md shadow-orange-950/25' : item.to && !adminOnly ? 'text-[#91A0B5] hover:bg-[#151F2B] hover:text-[#F5F7FA]' : 'cursor-not-allowed text-[#91A0B5]/55'}`;
                       return item.to && !adminOnly ? (
                         <Link key={item.label} to={item.to} onClick={onCloseMobile} className={common} aria-current={active ? 'page' : undefined} title={collapsed ? item.label : undefined}>
                           <Icon size={16} className="shrink-0" />
@@ -111,7 +113,7 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile, isA
                       ) : (
                         <div key={item.label} className={`${common} ${adminOnly ? 'cursor-not-allowed text-[#91A0B5]/55 hover:bg-transparent' : ''}`} aria-disabled="true" title={adminOnly ? `${item.label} is restricted to administrators` : `${item.label} is not available in the current application`}>
                           <Icon size={16} className="shrink-0" />
-                          {!collapsed && <><span className="min-w-0 flex-1 truncate">{item.label}</span><span className="rounded border border-[#253244] px-1.5 py-0.5 text-[8px] uppercase tracking-wide text-[#91A0B5]">{adminOnly ? 'Admin' : 'Soon'}</span></>}
+                          {!collapsed && <><span className="min-w-0 flex-1 truncate">{item.label}</span><span className="rounded border border-[#253244] px-1.5 py-0.5 text-[8px] uppercase tracking-wide text-[#91A0B5]">Admin</span></>}
                         </div>
                       );
                     })}
