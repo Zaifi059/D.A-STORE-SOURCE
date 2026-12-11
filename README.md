@@ -190,6 +190,14 @@ WHERE id = (
 
 ---
 
+## Connected Supabase project
+
+This checkout is connected locally to the fresh `da-store` project in the Mumbai (`ap-south-1`) region. Core storefront, POS, inventory, customer-credit, contact, supplier, promotion, store, pricing, and staff schema has been applied through `supabase/migrations`. The database starts empty; product, customer, and order records have not been copied from another Supabase project.
+
+For local development, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`. Set the same values in Netlify before deploying. After registering the first account, promote it to `admin` using the SQL in **First admin setup**. The `fashn-tryon` function is deployed and requires the private `FAL_KEY` secret configured in Supabase Edge Function secrets.
+
+---
+
 ## 🚀 GETTING STARTED
 
 ### Requirements
