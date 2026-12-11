@@ -8,6 +8,7 @@ function pageTitle(pathname, search) {
   if (pathname === '/dashboard') return 'Retail Command Center';
   if (pathname === '/pos') return 'Point of Sale';
   if (pathname === '/payments') return 'Payments & Credit';
+  if (pathname.startsWith('/operations/')) return new URLSearchParams(search).get('section') || pathname.split('/').pop().replace(/^./, (c) => c.toUpperCase());
   if (pathname === '/admin') {
     const tab = new URLSearchParams(search).get('tab');
     return tab === 'orders' ? 'Orders' : tab === 'inventory' ? 'Inventory' : 'Product Management';
@@ -77,3 +78,4 @@ export default function AdminShell() {
     </div>
   );
 }
+

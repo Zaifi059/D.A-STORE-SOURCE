@@ -426,3 +426,4 @@ revoke execute on function public.create_pos_sale(jsonb, uuid, numeric, text, nu
 revoke execute on function public.record_customer_payment(uuid, numeric, text, uuid, text, text) from anon;
 revoke execute on function public.reverse_payment(uuid, text) from anon;
 revoke execute on function public.get_customer_summary(uuid) from anon;
+

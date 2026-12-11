@@ -26,11 +26,11 @@ const groups = [
     label: 'OPERATIONS',
     icon: Store,
     items: [
-      { label: 'Suppliers', icon: Truck },
-      { label: 'Pricing', icon: Tags },
-      { label: 'Promotions', icon: CircleDollarSign },
-      { label: 'Stores', icon: Store },
-      { label: 'Staff', icon: Users },
+      { label: 'Suppliers', to: '/operations/suppliers', icon: Truck, key: 'suppliers', adminOnly: true },
+      { label: 'Pricing', to: '/operations/pricing', icon: Tags, key: 'pricing', adminOnly: true },
+      { label: 'Promotions', to: '/operations/promotions', icon: CircleDollarSign, key: 'promotions', adminOnly: true },
+      { label: 'Stores', to: '/operations/stores', icon: Store, key: 'stores', adminOnly: true },
+      { label: 'Staff', to: '/operations/staff', icon: Users, key: 'staff', adminOnly: true },
     ],
   },
   {
@@ -65,6 +65,7 @@ function isActive(key, location) {
   if (key === 'products') return location.pathname === '/admin' && tab !== 'orders' && tab !== 'inventory';
   if (key === 'customers') return location.pathname === '/payments';
   if (key === 'online') return false;
+  if (['suppliers','pricing','promotions','stores','staff'].includes(key)) return location.pathname === `/operations/${key}`;
   return false;
 }
 
@@ -101,7 +102,7 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile, isA
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const active = item.key ? isActive(item.key, location) : false;
-                      const adminOnly = ['orders', 'products', 'inventory'].includes(item.key) && !isAdmin;
+                      const adminOnly = (item.adminOnly || ['orders', 'products', 'inventory'].includes(item.key)) && !isAdmin;
                       const common = `flex min-h-10 items-center gap-3 rounded-lg px-2.5 text-[12px] transition-colors duration-150 ${collapsed ? 'justify-center' : ''} ${active ? 'bg-[#FF7818] font-semibold text-white shadow-md shadow-orange-950/25' : item.to ? 'text-[#91A0B5] hover:bg-[#151F2B] hover:text-[#F5F7FA]' : 'cursor-not-allowed text-[#91A0B5]/55'}`;
                       return item.to && !adminOnly ? (
                         <Link key={item.label} to={item.to} onClick={onCloseMobile} className={common} aria-current={active ? 'page' : undefined} title={collapsed ? item.label : undefined}>
@@ -132,3 +133,4 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile, isA
     </>
   );
 }
+

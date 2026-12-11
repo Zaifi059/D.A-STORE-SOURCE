@@ -21,6 +21,7 @@ const PosPage = lazy(() => import('./pages/PosPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
+const OperationsPage = lazy(() => import('./pages/OperationsPage'));
 
 function Layout() {
   const { pathname } = useLocation();
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="/pos" element={<Suspense fallback={<PageLoader admin />}><PosPage /></Suspense>} />
           <Route path="/admin" element={<Suspense fallback={<PageLoader admin />}><AdminPage /></Suspense>} />
           <Route path="/payments" element={<Suspense fallback={<PageLoader admin />}><PaymentsPage /></Suspense>} />
+          <Route path="/operations/:section" element={<Suspense fallback={<PageLoader admin />}><OperationsPage /></Suspense>} />
         </Route>
       </Route>
 
@@ -78,3 +80,4 @@ export default function App() {
     </Routes>
   );
 }
+
