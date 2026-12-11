@@ -22,6 +22,11 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
 const OperationsPage = lazy(() => import('./pages/OperationsPage'));
+const ReportsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.ReportsPage })));
+const IntegrationsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.IntegrationsPage })));
+const SettingsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.SettingsPage })));
+const MarketplacePage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.MarketplacePage })));
+const MobileAppPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.MobileAppPage })));
 
 function Layout() {
   const { pathname } = useLocation();
@@ -73,6 +78,11 @@ export default function App() {
           <Route path="/admin" element={<Suspense fallback={<PageLoader admin />}><AdminPage /></Suspense>} />
           <Route path="/payments" element={<Suspense fallback={<PageLoader admin />}><PaymentsPage /></Suspense>} />
           <Route path="/operations/:section" element={<Suspense fallback={<PageLoader admin />}><OperationsPage /></Suspense>} />
+          <Route path="/tools/reports" element={<Suspense fallback={<PageLoader admin />}><ReportsPage /></Suspense>} />
+          <Route path="/tools/integrations" element={<Suspense fallback={<PageLoader admin />}><IntegrationsPage /></Suspense>} />
+          <Route path="/tools/settings" element={<Suspense fallback={<PageLoader admin />}><SettingsPage /></Suspense>} />
+          <Route path="/tools/marketplaces" element={<Suspense fallback={<PageLoader admin />}><MarketplacePage /></Suspense>} />
+          <Route path="/tools/mobile" element={<Suspense fallback={<PageLoader admin />}><MobileAppPage /></Suspense>} />
         </Route>
       </Route>
 
