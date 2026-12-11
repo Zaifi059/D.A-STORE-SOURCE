@@ -172,29 +172,15 @@ The application defines three roles:
 
 ### First admin setup
 
-1. Create an account through the application.
-2. Open your project's **Supabase SQL Editor**.
-3. Run the following query, replacing the email with the account you want to promote:
-
-```sql
-UPDATE public.profiles
-SET role = 'admin'
-WHERE id = (
-  SELECT id
-  FROM auth.users
-  WHERE email = 'you@example.com'
-);
-```
-
-**Security note:** Only promote trusted accounts to the administrator role. Keep database credentials and service-role secrets out of frontend code and public commits.
+Staff accounts register through Supabase Auth. After the first account is confirmed, bootstrap its `profiles.role` to `admin` with a one-time privileged database migration, then manage subsequent staff roles from **Operations → Staff**. The profile role guard intentionally prevents users from promoting themselves. Only promote trusted accounts; never put a Supabase secret key in frontend code or a public commit.
 
 ---
 
 ## Connected Supabase project
 
-This checkout is connected locally to the fresh `da-store` project in the Mumbai (`ap-south-1`) region. Core storefront, POS, inventory, customer-credit, contact, supplier, promotion, store, pricing, and staff schema has been applied through `supabase/migrations`. The database starts empty; product, customer, and order records have not been copied from another Supabase project.
+The deployed store is connected to Supabase project `hppydvuiwwbegdzjlenv` in the `ap-northeast-1` (Tokyo) region. Its storefront, POS, customer-credit, inventory, contact, supplier, promotion, store, pricing, and staff schema is in `supabase/migrations`. This database started empty; product, customer, and order records from the previous project have not been copied.
 
-For local development, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`. Set the same values in Netlify before deploying. After registering the first account, promote it to `admin` using the SQL in **First admin setup**. The `fashn-tryon` function is deployed and requires the private `FAL_KEY` secret configured in Supabase Edge Function secrets.
+The local `.env` contains this project's URL and publishable key. Netlify production, preview, branch, and local-development contexts use the same project settings. The `fashn-tryon` function is deployed; virtual try-on also requires the private `FAL_KEY` Supabase Edge Function secret.
 
 ---
 
