@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import WhatsAppActionButton from './components/WhatsAppActionButton';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProductGrid from './components/ProductGrid';
 import PageLoader from './components/PageLoader';
@@ -42,6 +43,7 @@ function Layout() {
       </main>
       <Footer />
       <CartDrawer />
+      <WhatsAppActionButton />
     </div>
   );
 }
@@ -66,6 +68,7 @@ export default function App() {
         <Route path="favorites" element={<FavoritesPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="install" element={<MobileAppPage />} />
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="pay/:token" element={<OrderPaymentPage />} />
@@ -94,4 +97,3 @@ export default function App() {
     </Routes>
   );
 }
-

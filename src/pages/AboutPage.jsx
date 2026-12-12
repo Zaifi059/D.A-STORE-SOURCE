@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Radio, Sparkles, Shirt } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, Radio, Shirt } from 'lucide-react';
 import { getStoreInfo } from '../components/StoreInfo';
 
 const PILLARS = [
   { icon: Shirt, title: 'Curated for menswear', body: 'A focused edit of suits, shirts and shoes, shown up close so you can judge the cut before you buy.' },
   { icon: Radio, title: 'Stock you can trust', body: 'Availability updates live. If a piece is low or sold out, you see it before you add it to your cart.' },
-  { icon: Sparkles, title: 'See it on you first', body: 'Virtual try-on lets you preview a garment on a photo of yourself before you commit.' },
+  { icon: MessageCircle, title: 'Help on WhatsApp', body: 'Ask about sizes, availability, and delivery using the WhatsApp button on the store.' },
 ];
 
 const fade = (delay = 0) => ({

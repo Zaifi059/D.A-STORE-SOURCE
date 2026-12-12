@@ -7,7 +7,7 @@ const inputCls =
   'w-full rounded-lg border border-[#253244] bg-[#080D14] px-3 py-2 text-sm text-[#F5F7FA] outline-none placeholder:text-[#91A0B5] focus:border-[#FF7818]';
 
 const blank = {
-  name: '', description: '', price: '', category: '', vton_category: 'auto',
+  name: '', description: '', price: '', category: '',
   barcode: '', sku: '', stock_count: '0', is_active: true,
 };
 
@@ -20,7 +20,7 @@ export default function ProductForm({ product, onClose }) {
     isEdit
       ? {
           name: product.name, description: product.description ?? '', price: String(product.price),
-          category: product.category ?? '', vton_category: product.vton_category,
+          category: product.category ?? '',
           barcode: product.barcode ?? '', sku: product.sku ?? '',
           stock_count: String(product.stock_count), is_active: product.is_active,
         }
@@ -58,7 +58,6 @@ export default function ProductForm({ product, onClose }) {
         description: f.description.trim() || null,
         price: Number(f.price),
         category: f.category.trim() || null,
-        vton_category: f.vton_category,
         barcode: f.barcode.trim() || null,
         sku: f.sku.trim() || null,
         is_active: f.is_active,
@@ -109,12 +108,6 @@ export default function ProductForm({ product, onClose }) {
         <div className="grid grid-cols-2 gap-3">
           <input required type="number" min="0" step="0.01" placeholder="Price (Rs.)" value={f.price} onChange={set('price')} className={inputCls} />
           <input placeholder="Category" value={f.category} onChange={set('category')} className={inputCls} />
-          <select value={f.vton_category} onChange={set('vton_category')} className={inputCls} aria-label="Try-on category">
-            <option value="auto">Try-on: Auto</option>
-            <option value="tops">Try-on: Tops</option>
-            <option value="bottoms">Try-on: Bottoms</option>
-            <option value="one-pieces">Try-on: One-pieces</option>
-          </select>
           {isEdit
             ? <input disabled value={`Stock: ${product.stock_count} (use Adjust in table)`} className={`${inputCls} opacity-60`} />
             : <input type="number" min="0" placeholder="Initial stock" value={f.stock_count} onChange={set('stock_count')} className={inputCls} />}

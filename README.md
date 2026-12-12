@@ -1,15 +1,14 @@
 <div align="center">
-<img width="1672" height="941" alt="Turning Ideas Into E-Commerce Solutions (1)" src="https://github.com/user-attachments/assets/51b41ce3-26a2-4704-98f4-a0c9831074bf" />
 
 <img src="https://img.shields.io/badge/D.A%20STORE-FASHION%20REDEFINED-111111?style=for-the-badge&labelColor=000000" alt="D.A STORE"/>
 
 # D.A STORE
-### dastorev2.netlify.app
+### dastore-v3.netlify.app
 ### THE DIGITAL HOME OF MODERN MENSWEAR
 
-**Discover. Experience. Try on. Shop.**
+**Discover. Shop. Get support.**
 
-A modern fashion-commerce experience built to bring the in-store shopping journey online — with a customer storefront, point-of-sale workspace, inventory management, admin tools, and AI-powered virtual try-on.
+A modern fashion-commerce experience with an online storefront, point-of-sale workspace, connected inventory and purchasing, admin tools, installable mobile web app, and WhatsApp customer support.
 
 <br/>
 
@@ -57,8 +56,8 @@ Real-time inventory capabilities help keep product availability aligned with sto
 </td>
 <td width="50%" valign="top">
 
-### 👔 Virtual try-on
-FASHN VTON v1.5 integration brings an AI-assisted virtual try-on experience to the platform.
+### 📱 Mobile and customer support
+Install the storefront on a phone or contact the store through its admin-configured WhatsApp button.
 
 </td>
 </tr>
@@ -72,7 +71,9 @@ FASHN VTON v1.5 integration brings an AI-assisted virtual try-on experience to t
 | **Point of Sale** | A browser-based POS workspace for retail operations |
 | **Admin dashboard** | Administrative tools for managing the store |
 | **Live inventory** | Real-time inventory functionality powered by the backend |
-| **Virtual try-on** | FASHN VTON v1.5 integration through a Supabase Edge Function |
+| **Mobile web app** | Installable storefront with a service worker and home-screen instructions |
+| **Customer support** | WhatsApp action button configured from admin settings |
+| **Reports and receipts** | Sales and stock PDFs plus a thermal-friendly sales receipt |
 | **Role-aware access** | Customer, cashier, and admin roles |
 | **Responsive foundation** | A modern React application styled with Tailwind CSS |
 
@@ -87,22 +88,20 @@ flowchart TB
     A --> D["Admin Workspace"]
 
     B --> E["Browse Fashion"]
-    B --> F["Virtual Try-On"]
-    B --> G["Shopping Experience"]
+    B --> F["Shopping Experience"]
+    B --> G["WhatsApp Support"]
 
     C --> H["Web POS"]
     C --> I["Inventory Operations"]
 
     D --> J["Store Administration"]
-    D --> K["Role Management"]
+    D --> K["Reports and Settings"]
 
     E --> L[("Supabase")]
-    F --> M["FASHN VTON v1.5"]
     H --> L
     I --> L
     J --> L
     K --> L
-    M --> N["Supabase Edge Function"]
 ```
 
 ## 🛠️ TECHNOLOGY STACK
@@ -113,7 +112,7 @@ flowchart TB
 |:--:|:--:|:--:|
 | ![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=111) | ![Supabase](https://img.shields.io/badge/Supabase-Platform-3FCF8E?style=flat-square&logo=supabase&logoColor=white) | ![Vite](https://img.shields.io/badge/Vite-Build-646CFF?style=flat-square&logo=vite&logoColor=white) |
 | ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) | ![Edge Functions](https://img.shields.io/badge/Supabase-Edge_Functions-3FCF8E?style=flat-square&logo=supabase&logoColor=white) | ![PostCSS](https://img.shields.io/badge/PostCSS-CSS-DD3A0A?style=flat-square&logo=postcss&logoColor=white) |
-| ![React Router](https://img.shields.io/badge/React_Router-6-CA4245?style=flat-square&logo=reactrouter&logoColor=white) | ![FASHN](https://img.shields.io/badge/FASHN-VTON_v1.5-111111?style=flat-square) | ![Lucide](https://img.shields.io/badge/Lucide_React-Icons-F56565?style=flat-square) |
+| ![React Router](https://img.shields.io/badge/React_Router-6-CA4245?style=flat-square&logo=reactrouter&logoColor=white) | ![PWA](https://img.shields.io/badge/Installable-Mobile_Web_App-70E73C?style=flat-square) | ![Lucide](https://img.shields.io/badge/Lucide_React-Icons-F56565?style=flat-square) |
 
 </div>
 
@@ -129,15 +128,6 @@ flowchart TB
 
 ## 🖼️ VISUAL SHOWCASE
 
-<img width="1600" height="799" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM" src="https://github.com/user-attachments/assets/cd5216a4-b46b-4d7b-9af0-0531510b31a9" />
-<img width="1458" height="946" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM (2)" src="https://github.com/user-attachments/assets/8bb334e9-e075-4b7e-89e5-903cb6ec8ad6" />
-<img width="1308" height="841" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM (1)" src="https://github.com/user-attachments/assets/6430d025-d13a-4e60-82c8-7e2d67723a3e" />
-<img width="1600" height="805" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM (6)" src="https://github.com/user-attachments/assets/824fc515-0583-40c1-9294-4b83c30bc351" />
-<img width="1600" height="804" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM (5)" src="https://github.com/user-attachments/assets/2b1c7225-c3f7-4354-9fa5-38e5e29d6fb1" />
-<img width="1557" height="888" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM (4)" src="https://github.com/user-attachments/assets/e37e8299-a26e-451d-969d-6d8bfe8a8007" />
-<img width="448" height="864" alt="WhatsApp Image 2026-11-28 at 12 48 42 AM (3)" src="https://github.com/user-attachments/assets/c4a08f85-4b61-4bcc-bdc2-73e5d40c9809" />
-
-
 <div align="center">
 
 ### THE D.A STORE EXPERIENCE
@@ -146,7 +136,7 @@ flowchart TB
 <img src="https://img.shields.io/badge/🧾_POS-RETAIL%20CHECKOUT-292929?style=for-the-badge&labelColor=000000" alt="Point of sale"/>
 <img src="https://img.shields.io/badge/📦_INVENTORY-STOCK%20CONTROL-444444?style=for-the-badge&labelColor=000000" alt="Inventory management"/>
 
-<img src="https://img.shields.io/badge/👔_VIRTUAL%20TRY--ON-AI%20POWERED-5B21B6?style=for-the-badge&labelColor=1E1B4B" alt="Virtual try-on"/>
+<img src="https://img.shields.io/badge/📱_PWA-INSTALLABLE%20MOBILE%20STORE-166534?style=for-the-badge&labelColor=052E16" alt="Installable mobile web app"/>
 <img src="https://img.shields.io/badge/⚙️_ADMIN-STORE%20MANAGEMENT-0F766E?style=for-the-badge&labelColor=042F2E" alt="Admin dashboard"/>
 
 <br/><br/>
@@ -176,15 +166,15 @@ Staff accounts register through Supabase Auth. After the first account is confir
 
 ---
 
-## Connected Supabase project
-
-The deployed store is connected to Supabase project `hppydvuiwwbegdzjlenv` in the `ap-northeast-1` (Tokyo) region. Its storefront, POS, customer-credit, inventory, contact, supplier, promotion, store, pricing, and staff schema is in `supabase/migrations`. This database started empty; product, customer, and order records from the previous project have not been copied.
-
-The local `.env` contains this project's URL and publishable key. Netlify production, preview, branch, and local-development contexts use the same project settings. The `fashn-tryon` function is deployed; virtual try-on also requires the private `FAL_KEY` Supabase Edge Function secret.
-
----
-
 ## 🚀 GETTING STARTED
+
+### Connected Supabase project
+
+The deployed store is connected to the healthy Supabase project `hppydvuiwwbegdzjlenv` in the `ap-northeast-1` (Tokyo) region. Its core storefront, POS, customer-credit, inventory, contact, supplier, promotion, store, pricing, and staff schema is applied through the migrations in `supabase/migrations`. This database started empty; product, customer, and order records from the previous project have not been copied.
+
+The local `.env` contains this project's URL and publishable key. Netlify production, preview, branch, and local-development contexts use the same project settings. After registering the first account, bootstrap it as `admin` using a one-time privileged database migration; later staff role changes are available in **Operations → Staff**.
+
+Sales and current stock reports can be downloaded as PDFs from **System → Reports**. The storefront's **Install app** link includes Android and iPhone home-screen instructions. Admins can set the customer-facing WhatsApp number and greeting under **System → Settings**.
 
 ### Requirements
 
@@ -275,29 +265,9 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 ---
 
-## ⚡ VIRTUAL TRY-ON — FASHN VTON v1.5
+## 📱 INSTALLABLE MOBILE WEB APP
 
-The repository includes a Supabase Edge Function at:
-
-```text
-supabase/functions/fashn-tryon
-```
-
-The function connects the application to the FASHN VTON v1.5 virtual try-on service.
-
-### Deploy the Edge Function
-
-```bash
-supabase functions deploy fashn-tryon
-```
-
-### Configure the FASHN API secret
-
-```bash
-supabase secrets set FAL_KEY=your_fal_key
-```
-
-Keep `FAL_KEY` on the server side as a Supabase secret. Do not expose it in the React application or commit it to Git.
+The storefront is an installable Progressive Web App. Open `/install` on the store, then follow the browser's install prompt or the iPhone **Share → Add to Home Screen** instructions. The store remains a website and does not require a separate WordPress extension or native app-store release.
 
 ---
 
@@ -313,9 +283,8 @@ D.A-STORE-SOURCE/
 │   └── Application source code
 │
 ├── supabase/
-│   └── functions/
-│       └── fashn-tryon/
-│           └── Virtual try-on Edge Function
+│   ├── functions/
+│   └── migrations/
 │
 ├── .env.example
 ├── .gitignore
@@ -344,8 +313,8 @@ flowchart TD
 
     C --> F["Explore clothing"]
     F --> G["Product experience"]
-    G --> H["Virtual try-on"]
-    G --> I["Shopping journey"]
+    G --> H["Shopping journey"]
+    G --> I["WhatsApp support"]
 
     D --> J["Open POS"]
     J --> K["Retail operations"]
@@ -356,7 +325,6 @@ flowchart TD
     K --> N[("Supabase backend")]
     M --> N
     I --> N
-    H --> O["FASHN VTON service"]
 ```
 
 ---
@@ -376,7 +344,7 @@ flowchart TD
 
 - [ ] Keep `.env` out of version control.
 - [ ] Use Supabase RLS policies for protected tables.
-- [ ] Keep service-role keys and FASHN/FAL secrets server-side.
+- [ ] Keep Supabase secret keys server-side; only publishable keys belong in the browser.
 - [ ] Restrict administrator role assignment to trusted operators.
 - [ ] Validate sensitive operations on the backend.
 - [ ] Review Supabase Storage permissions and access policies before production use.
@@ -446,6 +414,6 @@ This project is distributed under the **MIT License**. See the [`LICENSE`](LICEN
 
 **Built with purpose. Designed for the modern fashion experience.**
 
-<sub>© D.A STORE — Clothing & Fashio Hubn</sub>
+<sub>© D.A STORE — Clothing & Fashion</sub>
 
 </div>

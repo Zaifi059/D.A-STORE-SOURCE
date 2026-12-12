@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Loader2, Minus, Plus, Shirt, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader2, Minus, Plus, Shirt } from 'lucide-react';
 import { useProduct } from '../hooks/useProducts';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { formatPKR } from '../lib/format';
 import {
   defaultVariant,
@@ -20,18 +19,13 @@ import StockBadge from '../components/StockBadge';
 import AddToCartButton from '../components/AddToCartButton';
 import WishlistButton from '../components/WishlistButton';
 import VariantPicker from '../components/VariantPicker';
-import VirtualTryOnModal from '../components/VirtualTryOnModal';
 
 export default function ProductDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user } = useAuth();
   const { addItem } = useCart();
   const { product, loading, error } = useProduct(id);
   const [selection, setSelection] = useState({ size: null, color: null });
   const [qty, setQty] = useState(1);
-  const [tryOnOpen, setTryOnOpen] = useState(false);
 
   const variantsExist = hasVariants(product);
   const { sizes, colors } = useMemo(() => variantOptions(product ?? {}), [product]);
@@ -68,11 +62,6 @@ export default function ProductDetail() {
   const choose = (patch) => {
     setSelection((prev) => ({ ...prev, ...patch }));
     setQty(1);
-  };
-
-  const openTryOn = () => {
-    if (!user) return navigate('/login', { state: { from: location } });
-    setTryOnOpen(true);
   };
 
   const addToCart = () => addItem(product, safeQty, variant);
@@ -149,23 +138,10 @@ export default function ProductDetail() {
               soldOutLabel="Out of Stock"
               className="flex-1 py-4"
             />
-            <button
-              onClick={openTryOn}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border border-lime-500/60 py-4 font-semibold text-lime-400 transition hover:bg-lime-500/10"
-            >
-              <Sparkles className="h-5 w-5" /> Virtual Try-On
-            </button>
           </div>
         </motion.div>
       </div>
 
-      {tryOnOpen && (
-        <VirtualTryOnModal
-          product={product}
-          onClose={() => setTryOnOpen(false)}
-          onAddToCart={() => addItem(product, 1, variant)}
-        />
-      )}
     </div>
   );
 }

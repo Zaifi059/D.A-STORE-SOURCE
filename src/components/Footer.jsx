@@ -6,6 +6,7 @@ const LINKS = [
   { to: '/collections', label: 'Collections' },
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
+  { to: '/install', label: 'Install app' },
 ];
 
 export default function Footer() {
