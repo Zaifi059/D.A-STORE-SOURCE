@@ -116,7 +116,7 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
                       </div>
                       <div className="min-w-0">
                         <p className="truncate">{p.name}</p>
-                        <p className="truncate text-xs text-[#91A0B5]">{p.sku || '—'} · {p.vton_category}</p>
+                        <p className="truncate text-xs text-[#91A0B5]">{p.sku || '—'}</p>
                       </div>
                     </div>
                   </td>

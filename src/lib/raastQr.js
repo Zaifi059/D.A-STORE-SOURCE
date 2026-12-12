@@ -45,7 +45,7 @@ function formatPakistanExpiry(date) {
 }
 
 /** Build a fixed-amount Raast P2P QR payload for a Pakistani IBAN. */
-export function buildRaastP2PPayload({ iban: rawIban, amount, reference = '', now = new Date(), expiresInDays = 7 }) {
+export function buildRaastP2PPayload({ iban: rawIban, amount, now = new Date(), expiresInDays = 7 }) {
   const iban = normalizePakistaniIban(rawIban);
   if (!isValidIban(iban)) throw new Error('Enter a valid Pakistani IBAN before creating a payment QR.');
   const expiryDate = new Date(now.getTime() + expiresInDays * 24 * 60 * 60 * 1000);
@@ -55,9 +55,7 @@ export function buildRaastP2PPayload({ iban: rawIban, amount, reference = '', no
   // fixed PKR amount, expiry in Pakistan time, and CRC-16/CCITT-FALSE.
   let payload = TLV('00', '02') + TLV('01', '12') + TLV('02', '00') + TLV('04', iban);
   payload += TLV('05', formatAmount(amount));
-  payload += TLV('06', String(reference).replace(/[^A-Za-z0-9 ._-]/g, '').slice(0, 30));
   payload += TLV('07', formatPakistanExpiry(expiryDate));
   payload += '10' + '04';
   return payload + crc16CcittFalse(payload);
 }
-
