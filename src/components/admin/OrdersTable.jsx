@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { formatPKR } from '../../lib/format';
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'completed', 'cancelled'];
-const TABS = [['all', 'All'], ['online', 'Online'], ['pos', 'POS']];
+const TABS = [['all', 'All'], ['online', 'Online'], ['pos', 'POS'], ['proofs', 'Payment proofs']];
 
 export default function OrdersTable() {
   const [orders, setOrders] = useState([]);
@@ -38,10 +38,13 @@ export default function OrdersTable() {
       all: orders.length,
       online: orders.filter((o) => o.channel === 'online').length,
       pos: orders.filter((o) => o.channel === 'pos').length,
+      proofs: orders.filter((o) => o.channel === 'online' && o.payment_method === 'bank_transfer' && Boolean(o.payment_proof_path)).length,
     }),
     [orders]
   );
-  const rows = tab === 'all' ? orders : orders.filter((o) => o.channel === tab);
+  const rows = tab === 'all' ? orders : tab === 'proofs'
+    ? orders.filter((o) => o.channel === 'online' && o.payment_method === 'bank_transfer' && Boolean(o.payment_proof_path))
+    : orders.filter((o) => o.channel === tab);
 
   const updateStatus = async (id, status) => {
     const previous = orders;
@@ -105,7 +108,7 @@ export default function OrdersTable() {
                       </span>
                     </td>
                     <td className="p-3">{info.name || 'Walk-in'}</td>
-                    <td className="p-3"><span className="capitalize">{o.channel === 'online' && o.payment_method === 'cash' ? 'Cash on delivery' : o.payment_method.replace('_', ' ')}</span>{o.channel === 'online' && o.payment_method === 'bank_transfer' && <span className="mt-1 block text-[10px] capitalize text-[#91A0B5]">{(o.payment_status || 'awaiting_transfer').replaceAll('_',' ')}</span>}</td>
+                    <td className="p-3"><span className="capitalize">{o.channel === 'online' && o.payment_method === 'cash' ? 'Cash on delivery' : o.payment_method.replace('_', ' ')}</span>{o.channel === 'online' && o.payment_method === 'bank_transfer' && <><span className="mt-1 block text-[10px] capitalize text-[#91A0B5]">{(o.payment_status || 'awaiting_transfer').replaceAll('_',' ')}</span>{o.payment_proof_path && <button onClick={() => openProof(o.payment_proof_path)} className="mt-2 inline-flex items-center gap-1 rounded border border-green-500/40 bg-green-500/10 px-2 py-1 text-xs text-green-300"><ExternalLink size={12}/> View payment proof</button>}</>}</td>
                     <td className="p-3 font-semibold">{formatPKR(o.total_amount)}</td>
                     <td className="p-3">
                       <select
