@@ -2,8 +2,11 @@ import { formatPKR } from '../../lib/format';
 
 export default function SummaryCards({ summary }) {
   if (!summary) return <p role="status" className="text-sm text-[#91A0B5]">Loading balance…</p>;
+  const netBalance = Number(summary.outstanding ?? 0);
+  const advance = Math.max(-netBalance, 0);
   const items = [
-    { label: 'Owes', value: summary.outstanding, tone: Number(summary.outstanding) > 0 ? 'text-amber-300' : 'text-emerald-300' },
+    { label: 'Owes', value: Math.max(netBalance, 0), tone: netBalance > 0 ? 'text-amber-300' : 'text-emerald-300' },
+    { label: 'Advance available', value: advance, tone: advance > 0 ? 'text-emerald-300' : undefined },
     { label: 'Credit limit', value: summary.credit_limit },
     { label: 'Available credit', value: summary.available_credit, tone: 'text-[#FF9A45]' },
     { label: 'Overdue', value: summary.overdue, tone: Number(summary.overdue) > 0 ? 'text-red-400' : undefined },

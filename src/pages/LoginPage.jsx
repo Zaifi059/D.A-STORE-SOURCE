@@ -13,7 +13,9 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
 
-  if (user) return <Navigate to={location.state?.from?.pathname ?? '/'} replace />;
+  const requestedReturn = new URLSearchParams(location.search).get('returnTo');
+  const returnTo = requestedReturn?.startsWith('/') && !requestedReturn.startsWith('//') ? requestedReturn : location.state?.from?.pathname ?? '/';
+  if (user) return <Navigate to={returnTo} replace />;
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 

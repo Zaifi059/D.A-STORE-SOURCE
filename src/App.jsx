@@ -14,6 +14,7 @@ import AdminShell from './components/admin/AdminShell';
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const OrderPaymentPage = lazy(() => import('./pages/OrderPaymentPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -22,6 +23,7 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
 const OperationsPage = lazy(() => import('./pages/OperationsPage'));
+const PurchasingPage = lazy(() => import('./pages/PurchasingPage'));
 const ReportsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.ReportsPage })));
 const IntegrationsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.IntegrationsPage })));
 const SettingsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.SettingsPage })));
@@ -66,6 +68,7 @@ export default function App() {
         <Route path="contact" element={<ContactPage />} />
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="login" element={<LoginPage />} />
+        <Route path="pay/:token" element={<OrderPaymentPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="checkout" element={<CheckoutPage />} />
         </Route>
@@ -78,6 +81,7 @@ export default function App() {
           <Route path="/admin" element={<Suspense fallback={<PageLoader admin />}><AdminPage /></Suspense>} />
           <Route path="/payments" element={<Suspense fallback={<PageLoader admin />}><PaymentsPage /></Suspense>} />
           <Route path="/operations/:section" element={<Suspense fallback={<PageLoader admin />}><OperationsPage /></Suspense>} />
+          <Route path="/operations/purchasing" element={<Suspense fallback={<PageLoader admin />}><PurchasingPage /></Suspense>} />
           <Route path="/tools/reports" element={<Suspense fallback={<PageLoader admin />}><ReportsPage /></Suspense>} />
           <Route path="/tools/integrations" element={<Suspense fallback={<PageLoader admin />}><IntegrationsPage /></Suspense>} />
           <Route path="/tools/settings" element={<Suspense fallback={<PageLoader admin />}><SettingsPage /></Suspense>} />

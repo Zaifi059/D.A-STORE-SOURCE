@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ExternalLink, Loader2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatPKR } from '../../lib/format';
 
 const STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'completed', 'cancelled'];
-const TABS = [['all', 'All'], ['online', 'Online'], ['pos', 'POS']];
+const TABS = [['all', 'All'], ['online', 'Online'], ['pos', 'POS'], ['proofs', 'Payment proofs']];
 
 export default function OrdersTable() {
   const [orders, setOrders] = useState([]);
@@ -38,16 +38,28 @@ export default function OrdersTable() {
       all: orders.length,
       online: orders.filter((o) => o.channel === 'online').length,
       pos: orders.filter((o) => o.channel === 'pos').length,
+      proofs: orders.filter((o) => o.channel === 'online' && o.payment_method === 'bank_transfer' && Boolean(o.payment_proof_path)).length,
     }),
     [orders]
   );
-  const rows = tab === 'all' ? orders : orders.filter((o) => o.channel === tab);
+  const rows = tab === 'all' ? orders : tab === 'proofs'
+    ? orders.filter((o) => o.channel === 'online' && o.payment_method === 'bank_transfer' && Boolean(o.payment_proof_path))
+    : orders.filter((o) => o.channel === tab);
 
   const updateStatus = async (id, status) => {
     const previous = orders;
     setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status } : o))); // optimistic
     const { error: err } = await supabase.from('orders').update({ status }).eq('id', id);
     if (err) { setOrders(previous); setError(err.message); }
+  };
+
+  const updatePaymentStatus = async (id, payment_status) => {
+    const { error: err } = await supabase.from('orders').update({ payment_status }).eq('id', id);
+    if (err) setError(err.message); else load();
+  };
+  const openProof = async (path) => {
+    const { data, error: err } = await supabase.storage.from('payment-proofs').createSignedUrl(path, 300);
+    if (err) setError(err.message); else window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
   };
 
   if (loading) return <div role="status" className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-[#FF9A45]" /></div>;
@@ -96,7 +108,7 @@ export default function OrdersTable() {
                       </span>
                     </td>
                     <td className="p-3">{info.name || 'Walk-in'}</td>
-                    <td className="p-3 capitalize">{o.payment_method.replace('_', ' ')}</td>
+                    <td className="p-3"><span className="capitalize">{o.channel === 'online' && o.payment_method === 'cash' ? 'Cash on delivery' : o.payment_method.replace('_', ' ')}</span>{o.channel === 'online' && o.payment_method === 'bank_transfer' && <><span className="mt-1 block text-[10px] capitalize text-[#91A0B5]">{(o.payment_status || 'awaiting_transfer').replaceAll('_',' ')}</span>{o.payment_proof_path && <button onClick={() => openProof(o.payment_proof_path)} className="mt-2 inline-flex items-center gap-1 rounded border border-green-500/40 bg-green-500/10 px-2 py-1 text-xs text-green-300"><ExternalLink size={12}/> View payment proof</button>}</>}</td>
                     <td className="p-3 font-semibold">{formatPKR(o.total_amount)}</td>
                     <td className="p-3">
                       <select
@@ -121,6 +133,7 @@ export default function OrdersTable() {
                           {[info.phone, info.email, info.address, info.city, info.cashier && `Cashier: ${info.cashier}`, info.notes && `Notes: ${info.notes}`]
                             .filter(Boolean).join(' · ') || 'No customer details'}
                         </p>
+                        {o.channel === 'online' && o.payment_method === 'bank_transfer' && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#253244] p-3"><span className="text-xs">Transaction ref: <strong>{o.payment_reference || 'Not submitted'}</strong> · Payment: <strong className="capitalize">{(o.payment_status || 'awaiting_transfer').replaceAll('_',' ')}</strong></span>{o.payment_proof_path && <button onClick={() => openProof(o.payment_proof_path)} className="inline-flex items-center gap-1 rounded border border-[#253244] px-2 py-1 text-xs"><ExternalLink size={12}/> View receipt</button>}{o.payment_status === 'proof_submitted' && <><button onClick={() => updatePaymentStatus(o.id,'confirmed')} className="inline-flex items-center gap-1 rounded bg-green-600/20 px-2 py-1 text-xs text-green-300"><Check size={13}/> Verify paid</button><button onClick={() => updatePaymentStatus(o.id,'rejected')} className="inline-flex items-center gap-1 rounded bg-red-600/20 px-2 py-1 text-xs text-red-300"><X size={13}/> Reject proof</button></>}</div>}
                       </td>
                     </tr>
                   )}

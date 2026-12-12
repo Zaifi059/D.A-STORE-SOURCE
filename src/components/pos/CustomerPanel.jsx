@@ -111,8 +111,9 @@ export default function CustomerPanel({ selected, onSelect, summary, summaryLoad
           ) : summary ? (
             <div className="space-y-0.5">
               <p className="text-xs text-[#F5F7FA]">
-                Owes {formatPKR(summary.outstanding)} · Limit {formatPKR(summary.credit_limit)} · Available {formatPKR(summary.available_credit)}
+                Owes {formatPKR(Math.max(Number(summary.outstanding || 0), 0))} · Limit {formatPKR(summary.credit_limit)} · Available {formatPKR(summary.available_credit)}
               </p>
+              {Number(summary.outstanding) < 0 && <p className="text-xs text-emerald-300">Advance available {formatPKR(Math.abs(Number(summary.outstanding)))} · applied against future bills</p>}
               <p className="text-[10px] text-[#91A0B5]">
                 Purchases {formatPKR(summary.total_purchases)} · Paid {formatPKR(summary.total_payments)}
                 {Number(summary.overdue) > 0 && <span className="ml-1 text-amber-300">· Overdue {formatPKR(summary.overdue)}</span>}
