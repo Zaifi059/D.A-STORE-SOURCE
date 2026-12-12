@@ -41,6 +41,8 @@ export default function PosPage() {
   const [chooser, setChooser] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [method, setMethod] = useState('cash');
+  const [paymentAccounts, setPaymentAccounts] = useState([]);
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState('');
   const [discount, setDiscount] = useState('');
   const [tendered, setTendered] = useState('');
   const [busy, setBusy] = useState(false);
@@ -71,6 +73,18 @@ export default function PosPage() {
   }, [syncStock, products]);
 
   useEffect(() => {
+    let active = true;
+    supabase.from('bank_accounts').select('id,bank_name,account_title,account_number,iban').eq('is_active', true).order('created_at', { ascending: false })
+      .then(({ data }) => {
+        if (!active) return;
+        const accounts = data || [];
+        setPaymentAccounts(accounts);
+        setSelectedBankAccountId((current) => current || accounts[0]?.id || '');
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (scanOpen) scanRef.current?.focus();
   }, [scanOpen]);
 
@@ -92,6 +106,7 @@ export default function PosPage() {
   }, [products, category, search]);
 
   const creditAllowed = Boolean(customer) && Number(summary?.credit_limit ?? 0) > 0;
+  const selectedBankAccount = paymentAccounts.find((account) => account.id === selectedBankAccountId) || paymentAccounts[0];
   const totals = computeTotals({ lines: cart.lines, discount, method, tendered, creditAllowed });
   const overLimit = creditAllowed && totals.shortBy > Number(summary?.available_credit ?? 0);
   const credit = {
@@ -265,6 +280,7 @@ export default function PosPage() {
         items: receiptItems,
         method,
         cashier,
+        bankAccount: selectedBankAccount,
         message: itemsError ? 'Sale completed, but saved receipt details could not be reloaded. Values shown are from the cart.' : '',
       });
       setReceiptOpen(true);
@@ -304,6 +320,9 @@ export default function PosPage() {
     totals,
     method,
     setMethod,
+    paymentAccounts,
+    selectedBankAccountId,
+    setSelectedBankAccountId,
     discount,
     setDiscount,
     tendered,
@@ -484,3 +503,4 @@ export default function PosPage() {
     </div>
   );
 }
+
