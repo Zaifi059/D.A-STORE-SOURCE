@@ -14,6 +14,7 @@ import AdminShell from './components/admin/AdminShell';
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
+const OrderPaymentPage = lazy(() => import('./pages/OrderPaymentPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="contact" element={<ContactPage />} />
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="login" element={<LoginPage />} />
+        <Route path="pay/:token" element={<OrderPaymentPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="checkout" element={<CheckoutPage />} />
         </Route>
@@ -92,3 +94,4 @@ export default function App() {
     </Routes>
   );
 }
+
