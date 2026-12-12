@@ -44,6 +44,7 @@ export default function VirtualTryOnModal({ product, onClose, onAddToCart }) {
           model_image: signedUrl,
           garment_image: product.image_url,
           category: product.vton_category,
+          garment_photo_type: 'flat-lay',
         },
       });
       if (fnError) throw new Error(await readFunctionError(fnError));
@@ -52,7 +53,10 @@ export default function VirtualTryOnModal({ product, onClose, onAddToCart }) {
       setResultUrl(data.image_url);
       setStatus('done');
     } catch (err) {
-      setError(err.message || 'Something went wrong. Please try again.');
+      const message = err.message || 'Something went wrong. Please try again.';
+      setError(message === 'Server misconfiguration'
+        ? 'The free Try-On service is starting up. Please wait a minute and try again.'
+        : message);
       setStatus('error');
     } finally {
       if (uploadedPath) deleteTryOnPhoto(uploadedPath).catch(() => {}); // best-effort cleanup of the user's photo
@@ -98,7 +102,7 @@ export default function VirtualTryOnModal({ product, onClose, onAddToCart }) {
           ) : busy ? (
             <div className="flex flex-col items-center gap-4 py-16 text-center">
               <Loader2 className="h-10 w-10 animate-spin text-lime-400" />
-              <p>{status === 'uploading' ? 'Uploading your photo…' : 'Generating your look… this can take up to a minute.'}</p>
+              <p>{status === 'uploading' ? 'Uploading your photo…' : 'Generating your look on the free shared model… this may take a few minutes.'}</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -127,7 +131,7 @@ export default function VirtualTryOnModal({ product, onClose, onAddToCart }) {
               >
                 Generate Try-On
               </button>
-              <p className="text-xs text-neutral-500">Your photo is used only to create this preview and is deleted right after.</p>
+              <p className="text-xs text-neutral-500">Your photo is sent to the free Hugging Face try-on model to create this preview. We delete our uploaded copy after the request.</p>
             </div>
           )}
         </div>
@@ -135,3 +139,4 @@ export default function VirtualTryOnModal({ product, onClose, onAddToCart }) {
     </div>
   );
 }
+
