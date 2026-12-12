@@ -1,13 +1,30 @@
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { formatPKR } from '../../lib/format';
+import { buildRaastP2PPayload } from '../../lib/raastQr';
 
 /** 80mm thermal receipt. Printed via #receipt-print rules in index.css. */
 export default function Receipt({ sale }) {
-  const { order, items, method, cashier } = sale;
+  const { order, items, method, cashier, bankAccount } = sale;
+  const [paymentQr, setPaymentQr] = useState('');
   const info = order.customer_info ?? {};
   const row = 'flex justify-between gap-2';
   const discount = Number(order.discount_amount ?? 0);
   const change = Number(order.change_due ?? 0);
   const received = Number(order.amount_received ?? order.total_amount) + change;
+  const balanceDue = Number(order.balance_due ?? 0);
+
+  useEffect(() => {
+    let active = true;
+    setPaymentQr('');
+    if (!bankAccount?.iban || balanceDue <= 0) return () => { active = false; };
+    try {
+      const payload = buildRaastP2PPayload({ iban: bankAccount.iban, amount: balanceDue, reference: `DA STORE ${order.order_number}` });
+      QRCode.toDataURL(payload, { errorCorrectionLevel: 'M', margin: 2, width: 300, color: { dark: '#07100d', light: '#ffffff' } })
+        .then((image) => { if (active) setPaymentQr(image); }).catch(() => {});
+    } catch { /* Leave out the QR when the saved IBAN cannot be encoded. */ }
+    return () => { active = false; };
+  }, [bankAccount?.iban, balanceDue, order.order_number]);
 
   return (
     <div id="receipt-print" className="mx-auto w-[302px] bg-white p-3 font-mono text-[12px] leading-snug text-black">
@@ -42,9 +59,18 @@ export default function Receipt({ sale }) {
       {order.customer_id && Number(order.balance_due ?? 0) > 0 && (
         <div className={`${row} font-bold`}><span>Balance on account</span><span>{formatPKR(order.balance_due)}</span></div>
       )}
+      {balanceDue > 0 && bankAccount && <div className="mt-2 border-t border-dashed border-black pt-2 text-center">
+        <p className="font-bold">Pay balance by bank app</p><p>Exact amount: {formatPKR(balanceDue)}</p>
+        {paymentQr && <img alt={`QR code to pay ${formatPKR(balanceDue)}`} src={paymentQr} className="mx-auto my-2 w-40 bg-white p-1" />}
+        <p className="font-bold">{bankAccount.bank_name} · {bankAccount.account_title}</p>
+        {bankAccount.account_number && <p>A/C: {bankAccount.account_number}</p>}
+        <p className="break-all text-[10px]">IBAN: {bankAccount.iban}</p>
+        <p className="mt-1 text-[9px]">Scan with your bank or wallet app. Confirm the account title before paying. Payment is verified by the store; QR expires in 7 days.</p>
+      </div>}
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center text-[10px]">Returns accepted within 7 days with receipt.</p>
       <p className="text-center">Thank you for shopping with D.A STORE.</p>
     </div>
   );
 }
+

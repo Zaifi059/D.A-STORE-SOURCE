@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Copy, Loader2, Printer, Upload } from 'lucide-react';
 import QRCode from 'qrcode';
+import BankPaymentQr from '../components/payments/BankPaymentQr';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { formatPKR } from '../lib/format';
@@ -12,19 +13,27 @@ export default function OrderPaymentPage() {
   const { token = '' } = useParams();
   const { user } = useAuth();
   const [invoice, setInvoice] = useState(null); const [qr, setQr] = useState(''); const [loading, setLoading] = useState(true);
+  const [selectedAccountId, setSelectedAccountId] = useState('');
   const [reference, setReference] = useState(''); const [file, setFile] = useState(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
   const load = useCallback(async () => {
     setLoading(true); setError('');
     const { data, error: queryError } = await supabase.rpc('get_payment_invoice', { p_token: token });
-    if (queryError) setError(queryError.message); else if (!data) setError('This invoice could not be found.'); else { setInvoice(data); setReference(data.payment_reference || ''); }
+    if (queryError) setError(queryError.message); else if (!data) setError('This invoice could not be found.'); else {
+      setInvoice(data); setReference(data.payment_reference || '');
+      setSelectedAccountId((current) => current || data.bank_accounts?.[0]?.id || '');
+    }
     setLoading(false);
   }, [token]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!invoice || !token) return;
-    const url = `${window.location.origin}/pay/${token}`;
-    QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 2, width: 300, color: { dark: '#07100d', light: '#ffffff' } }).then(setQr).catch(() => setQr(''));
-  }, [invoice, token]);
+    if (invoice.payment_method === 'bank_transfer') { setQr(''); return; }
+    const payload = `${window.location.origin}/pay/${token}`;
+    let active = true;
+    QRCode.toDataURL(payload, { errorCorrectionLevel: 'M', margin: 2, width: 300, color: { dark: '#07100d', light: '#ffffff' } })
+      .then((value) => { if (active) setQr(value); }).catch(() => { if (active) setQr(''); });
+    return () => { active = false; };
+  }, [invoice, selectedAccountId, token]);
   const copy = async (text) => { try { await navigator.clipboard.writeText(text); setNotice('Copied to clipboard.'); } catch { setNotice('Select and copy the account details.'); } };
   const submitProof = async (event) => {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -44,19 +53,23 @@ export default function OrderPaymentPage() {
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="h-7 w-7 animate-spin text-lime-400" /></div>;
   if (!invoice) return <div className="mx-auto max-w-xl py-16 text-center"><p role="alert" className="text-red-300">{error}</p><Link to="/shop" className="mt-5 inline-flex rounded-full bg-lime-500 px-5 py-2 text-midnight">Back to store</Link></div>;
   const isBank = invoice.payment_method === 'bank_transfer';
+  const selectedAccount = invoice.bank_accounts?.find((account) => account.id === selectedAccountId) || invoice.bank_accounts?.[0];
   return <div className="mx-auto max-w-3xl space-y-5 py-8">
     <div className="flex flex-wrap items-center gap-3"><Link to="/shop" className="inline-flex items-center gap-2 text-sm text-soft/60 hover:text-lime-300"><ArrowLeft size={16}/> Continue shopping</Link><button data-no-print onClick={() => window.print()} className="ml-auto inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm"><Printer size={15}/> Print invoice</button></div>
     <section id="payment-invoice" className="grid gap-6 rounded-3xl border border-white/10 bg-teal-deep/40 p-5 sm:grid-cols-[minmax(0,1fr)_240px] sm:p-7">
       <div className="space-y-5">
         <div><p className="text-xs uppercase tracking-[.2em] text-lime-400">D.A STORE · INVOICE</p><h1 className="mt-2 font-display text-3xl font-bold">Order #{invoice.order_number}</h1><p className="mt-2 text-sm text-soft/60">{isBank ? 'Bank transfer' : 'Cash on delivery'}</p></div>
         <div className="rounded-2xl border border-lime-400/20 bg-black/20 p-4"><p className="text-xs text-soft/50">Amount due</p><p className="mt-1 text-3xl font-semibold text-lime-300">{formatPKR(invoice.total_amount)}</p></div>
-        {isBank && <div className="space-y-3"><h2 className="font-semibold">Bank transfer details</h2>{invoice.bank_accounts?.length ? invoice.bank_accounts.map((account) => <article key={account.iban} className="rounded-2xl border border-white/10 p-4"><p className="font-semibold">{account.bank_name}</p><p className="mt-2 text-sm">{account.account_title}</p><p className="mt-1 break-all font-mono text-sm text-lime-300">{account.iban}</p><button data-no-print onClick={() => copy(account.iban)} className="mt-3 inline-flex items-center gap-2 text-xs text-soft/60 hover:text-lime-300"><Copy size={13}/> Copy IBAN</button></article>) : <p className="text-sm text-amber-300">No active bank account is configured. Contact the store before transferring.</p>}
-          <p className="rounded-xl border border-white/10 p-3 text-xs leading-5 text-soft/60">Scan the QR to open this invoice and see the exact amount. Then send the transfer in your bank or JazzCash app to the IBAN above. This invoice QR does not initiate or confirm a bank payment.</p>
+        {isBank && <div className="space-y-3"><h2 className="font-semibold">Pay by bank or wallet</h2>{invoice.bank_accounts?.length ? <>
+            {invoice.bank_accounts.length > 1 && <label data-no-print className="block space-y-1 text-xs text-soft/60">Choose account<select value={selectedAccount?.id || ''} onChange={(event) => setSelectedAccountId(event.target.value)} className={input}>{invoice.bank_accounts.map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.account_title}</option>)}</select></label>}
+            {selectedAccount && <article className="rounded-2xl border border-white/10 p-4"><p className="font-semibold">{selectedAccount.account_title}</p><p className="mt-1 text-sm text-soft/60">{selectedAccount.bank_name}</p><p className="mt-3 text-[11px] uppercase tracking-wide text-soft/45">IBAN</p><p className="break-all font-mono text-sm text-lime-300">{selectedAccount.iban}</p>{selectedAccount.account_number && <><p className="mt-3 text-[11px] uppercase tracking-wide text-soft/45">Account number</p><p className="font-mono text-sm">{selectedAccount.account_number}</p></>}<button data-no-print onClick={() => copy(selectedAccount.iban)} className="mt-3 inline-flex items-center gap-2 text-xs text-soft/60 hover:text-lime-300"><Copy size={13}/> Copy IBAN</button></article>}
+            <p className="rounded-xl border border-white/10 p-3 text-xs leading-5 text-soft/60">Open your bank or wallet app and scan this payment QR. It fills the IBAN and exact bill amount. Check the account title in your app before paying, then submit your transfer reference and receipt below.</p>
+          </> : <p className="text-sm text-amber-300">No active bank account is configured. Contact the store before transferring.</p>}
         </div>}
         {!isBank && <p className="text-sm text-soft/60">Pay the courier when your order arrives.</p>}
         <p className="text-xs text-soft/45">Payment state: <span className="capitalize">{invoice.payment_status.replaceAll('_',' ')}</span></p>
       </div>
-      <div className="space-y-2 text-center"><p className="text-sm font-semibold">Invoice QR</p>{qr ? <img alt={`QR code for invoice ${invoice.order_number}`} src={qr} className="mx-auto w-full max-w-[220px] rounded-xl bg-white p-2"/> : <div className="mx-auto flex aspect-square w-full max-w-[220px] items-center justify-center rounded-xl bg-white/5"><Loader2 className="animate-spin"/></div>}<p className="text-[11px] text-soft/50">Scan with your phone camera to open this bill.</p></div>
+      <div className="space-y-2 text-center">{isBank ? <BankPaymentQr account={selectedAccount} amount={invoice.total_amount} reference={`DA STORE ${invoice.order_number}`} /> : <><p className="text-sm font-semibold">Order QR</p>{qr ? <img alt={`Invoice QR for order ${invoice.order_number}`} src={qr} className="mx-auto w-full max-w-[220px] rounded-xl bg-white p-2"/> : <div className="mx-auto flex aspect-square w-full max-w-[220px] items-center justify-center rounded-xl bg-white/5"><Loader2 className="animate-spin"/></div>}<p className="text-[11px] text-soft/50">Scan with your phone camera to open this bill.</p></>}</div>
     </section>
     {isBank && invoice.payment_status !== 'confirmed' && invoice.payment_status !== 'proof_submitted' && <section data-no-print className="rounded-3xl border border-white/10 bg-teal-deep/30 p-5 sm:p-7">
       <h2 className="text-xl font-semibold">Submit your transfer receipt</h2><p className="mt-1 text-sm text-soft/60">Enter the bank or JazzCash transaction ID and attach its receipt or screenshot. This only submits a verification request; it does not mark an order paid automatically.</p>

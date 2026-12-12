@@ -1,5 +1,6 @@
 import { Banknote, Clock3, Landmark, Loader2, Minus, Plus, Printer, ReceiptText, Trash2, UserRound } from 'lucide-react';
 import { formatPKR } from '../../lib/format';
+import BankPaymentQr from '../payments/BankPaymentQr';
 
 const METHODS = [
   { value: 'cash', label: 'Cash', icon: Banknote },
@@ -10,8 +11,9 @@ export default function PosCart({
   lines, totals, method, setMethod, discount, setDiscount, tendered, setTendered,
   busy, error, onComplete, onQty, onRemove, onClear, customerSlot, credit,
   orderNumber, dateTime, cashier, heldCount, onHold, onShowHeld, onCancel,
-  onPrint, hasReceipt, checkoutDisabled, stockError,
+  onPrint, hasReceipt, checkoutDisabled, stockError, paymentAccounts = [], selectedBankAccountId, setSelectedBankAccountId,
 }) {
+  const selectedBankAccount = paymentAccounts.find((account) => account.id === selectedBankAccountId) || paymentAccounts[0];
   const paymentMethodClass = (active) => `flex flex-1 items-center justify-center gap-2 rounded-lg border py-2 text-xs font-semibold transition ${
     active ? 'border-[#FF7818] bg-[#FF7818]/10 text-[#FF9A45]' : 'border-[#253244] text-[#91A0B5] hover:border-[#FF7818]/60 hover:text-[#F5F7FA]'
   }`;
@@ -107,6 +109,11 @@ export default function PosCart({
           <input type="number" min="0" max={method === 'bank_transfer' ? totals.payable : undefined} step="0.01" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} placeholder={method === 'cash' ? 'Cash received' : 'Transfer received'} aria-label={method === 'cash' ? 'Cash received' : 'Transfer received'} className="min-w-0 flex-1 rounded-lg border border-[#253244] bg-[#080D14] px-3 py-2 text-xs text-[#F5F7FA] outline-none focus:border-[#FF7818]" />
           <button onClick={() => setTendered(String(totals.payable))} className="rounded-lg border border-[#253244] px-3 text-[10px] text-[#91A0B5] transition hover:border-[#FF7818] hover:text-[#FF9A45]">Exact</button>
         </div>
+        {method === 'bank_transfer' && lines.length > 0 && <div className="space-y-2 rounded-lg border border-[#253244] bg-[#111A25] p-2">
+          {paymentAccounts.length > 1 && <label className="block space-y-1 text-[10px] text-[#91A0B5]">Payment account<select value={selectedBankAccount?.id || ''} onChange={(event) => setSelectedBankAccountId(event.target.value)} className="w-full rounded-lg border border-[#253244] bg-[#080D14] px-2 py-2 text-xs text-[#F5F7FA]">{paymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.account_title}</option>)}</select></label>}
+          <BankPaymentQr compact account={selectedBankAccount} amount={totals.received || totals.payable} reference="DA STORE POS" />
+          <p className="text-center text-[10px] leading-4 text-[#91A0B5]">Check the customer’s successful transfer in your bank before completing the sale.</p>
+        </div>}
         {totals.paymentError && <p className="text-[10px] text-red-300">{totals.paymentError}</p>}
         {totals.shortBy > 0 && (
           <div className="space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-[10px]">
@@ -141,3 +148,4 @@ export default function PosCart({
     </aside>
   );
 }
+
