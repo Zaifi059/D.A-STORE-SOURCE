@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Activity, BarChart3, Boxes, ChevronDown, CircleDollarSign, ExternalLink,
+  Activity, BarChart3, ChevronDown, CircleDollarSign, ClipboardList, ExternalLink,
   LayoutDashboard, Package, ReceiptText, Settings, ShoppingBag, ShoppingCart,
   Store, Tags, Truck, Users, X,
 } from 'lucide-react';
@@ -17,8 +17,7 @@ const groups = [
       { label: 'Point of Sale', to: '/pos', icon: ShoppingCart, key: 'pos' },
       { label: 'Orders', to: '/admin?tab=orders', icon: ReceiptText, key: 'orders' },
       { label: 'Customers', to: '/payments', icon: Users, key: 'customers' },
-      { label: 'Products', to: '/admin?tab=products', icon: Package, key: 'products' },
-      { label: 'Inventory', to: '/admin?tab=inventory', icon: Boxes, key: 'inventory' },
+      { label: 'Catalog & Stock', to: '/admin?tab=products', icon: Package, key: 'products' },
     ],
   },
   {
@@ -26,6 +25,7 @@ const groups = [
     label: 'OPERATIONS',
     icon: Store,
     items: [
+      { label: 'Purchasing', to: '/operations/purchasing', icon: ClipboardList, key: 'purchasing', adminOnly: true },
       { label: 'Suppliers', to: '/operations/suppliers', icon: Truck, key: 'suppliers', adminOnly: true },
       { label: 'Pricing', to: '/operations/pricing', icon: Tags, key: 'pricing', adminOnly: true },
       { label: 'Promotions', to: '/operations/promotions', icon: CircleDollarSign, key: 'promotions', adminOnly: true },
@@ -62,11 +62,11 @@ function isActive(key, location) {
   if (key === 'pos') return location.pathname === '/pos';
   if (key === 'orders') return location.pathname === '/admin' && tab === 'orders';
   if (key === 'inventory') return location.pathname === '/admin' && tab === 'inventory';
-  if (key === 'products') return location.pathname === '/admin' && tab !== 'orders' && tab !== 'inventory';
+  if (key === 'products') return location.pathname === '/admin' && tab !== 'orders';
   if (key === 'customers') return location.pathname === '/payments';
   if (key === 'online') return false;
-  if (['suppliers','pricing','promotions','stores','staff'].includes(key)) return location.pathname === `/operations/${key}`;
-  if (['mobile','marketplaces','reports','integrations','settings'].includes(key)) return location.pathname === `/tools/${key}`;
+  if (['purchasing','suppliers','pricing','promotions','stores','staff'].includes(key)) return location.pathname === `/operations/${key}`;
+  if (['mobile','marketplaces','reports','integrations','settings'].includes(key)) return location.pathname === `/tools/${key === 'mobile' ? 'mobile' : key}`;
   return false;
 }
 
@@ -134,4 +134,3 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile, isA
     </>
   );
 }
-
