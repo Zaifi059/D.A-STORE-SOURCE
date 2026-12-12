@@ -33,8 +33,8 @@ export default function AdminPage() {
     <div className="space-y-5 p-4 sm:p-6">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#FF9A45]">Management</p>
-        <h1 className="mt-1 text-xl font-semibold text-[#F5F7FA]">{tab === 'orders' ? 'Orders' : lowOnly ? 'Inventory' : 'Products'}</h1>
-        <p className="mt-1 text-xs text-[#91A0B5]">Manage products, stock and order fulfillment.</p>
+        <h1 className="mt-1 text-xl font-semibold text-[#F5F7FA]">{tab === 'orders' ? 'Orders' : 'Catalog & Stock'}</h1>
+        <p className="mt-1 text-xs text-[#91A0B5]">Manage the product catalog and its live stock levels together. Purchase receipts update this stock automatically.</p>
       </div>
       <LowStockBanner products={products} onView={() => chooseTab('inventory')} />
       <div className="flex border-b border-[#253244]">
