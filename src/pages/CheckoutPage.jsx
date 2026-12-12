@@ -1,7 +1,6 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { CheckCircle2, Loader2, Shirt } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Loader2, Shirt } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -9,25 +8,34 @@ import { formatPKR } from '../lib/format';
 import { inputCls, labelCls, primaryBtnCls } from '../lib/ui';
 
 const PAYMENT_OPTIONS = [
-  { value: 'cod', label: 'Cash on Delivery' },
+  { value: 'cash', label: 'Cash on Delivery' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
-  { value: 'mobile_wallet', label: 'Mobile Wallet' },
 ];
 
 export default function CheckoutPage() {
   const { user, profile } = useAuth();
   const { items, subtotal, clear } = useCart();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     name: profile?.full_name ?? '',
     phone: profile?.phone ?? '',
     address: '',
     city: '',
     notes: '',
-    payment: 'cod',
+    payment: 'cash',
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [order, setOrder] = useState(null);
+  const [hasBankAccount, setHasBankAccount] = useState(false);
+  const [bankLoading, setBankLoading] = useState(true);
+
+  useEffect(() => {
+    let live = true;
+    supabase.from('bank_accounts').select('id').eq('is_active', true).limit(1).then(({ data }) => {
+      if (live) { setHasBankAccount(Boolean(data?.length)); setBankLoading(false); }
+    });
+    return () => { live = false; };
+  }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -50,35 +58,14 @@ export default function CheckoutPage() {
         p_items: items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity })),
       });
       if (rpcError) throw rpcError;
-      setOrder(data);
       clear();
+      navigate(`/pay/${data.payment_token}`);
     } catch (err) {
       setError(err.message || 'Could not place your order. Please try again.');
     } finally {
       setBusy(false);
     }
   };
-
-  if (order) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto max-w-md space-y-5 py-16 text-center"
-      >
-        <CheckCircle2 className="mx-auto h-16 w-16 text-lime-400" />
-        <h1 className="font-display text-4xl font-bold">Order placed</h1>
-        <p className="text-soft/70">
-          Order <span className="font-semibold text-lime-400">#{order.order_number}</span> — total{' '}
-          <span className="font-semibold text-lime-400">{formatPKR(order.total_amount)}</span>
-        </p>
-        <p className="text-sm text-soft/45">We'll confirm it shortly. Thank you for shopping at D.A STORE.</p>
-        <Link to="/shop" className="inline-block rounded-full bg-lime-500 px-6 py-3 font-semibold text-midnight shadow-lime transition hover:bg-lime-400">
-          Continue shopping
-        </Link>
-      </motion.div>
-    );
-  }
 
   if (items.length === 0) {
     return (
@@ -159,15 +146,18 @@ export default function CheckoutPage() {
                   form.payment === p.value ? 'border-lime-500/70 bg-lime-500/10' : 'border-white/10 hover:border-white/25'
                 }`}
               >
-                <input type="radio" name="payment" value={p.value} checked={form.payment === p.value} onChange={set('payment')} className="accent-lime-500" />
-                {p.label}
+                <input type="radio" name="payment" value={p.value} checked={form.payment === p.value} onChange={set('payment')} disabled={p.value === 'bank_transfer' && (!hasBankAccount || bankLoading)} className="accent-lime-500" />
+                <span>{p.label}</span>
+                {p.value === 'bank_transfer' && !bankLoading && !hasBankAccount && <span className="ml-auto text-xs text-amber-300">Not configured</span>}
               </label>
             ))}
           </fieldset>
 
+          {form.payment === 'bank_transfer' && <p className="rounded-xl border border-lime-500/20 bg-lime-500/5 p-3 text-xs text-soft/70">After your order is created, we’ll show the exact bill amount and bank account details so you can submit your transaction reference and receipt.</p>}
+
           {error && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
 
-          <button type="submit" disabled={busy} className={primaryBtnCls}>
+          <button type="submit" disabled={busy || (form.payment === 'bank_transfer' && (!hasBankAccount || bankLoading))} className={primaryBtnCls}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Place order · {formatPKR(subtotal)}
           </button>
         </form>
@@ -179,3 +169,4 @@ export default function CheckoutPage() {
     </div>
   );
 }
+
