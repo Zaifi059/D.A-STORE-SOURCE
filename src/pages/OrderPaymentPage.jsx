@@ -11,6 +11,8 @@ const input = 'w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 tex
 
 export default function OrderPaymentPage() {
   const { token = '' } = useParams();
+  const invoicePath = `/pay/${encodeURIComponent(token)}`;
+  const invoiceUrl = new URL(invoicePath, window.location.origin).toString();
   const { user } = useAuth();
   const [invoice, setInvoice] = useState(null); const [qr, setQr] = useState(''); const [qrError, setQrError] = useState(''); const [loading, setLoading] = useState(true);
   const [selectedAccountId, setSelectedAccountId] = useState('');
@@ -27,15 +29,14 @@ export default function OrderPaymentPage() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!invoice || !token) return;
-    if (invoice.payment_method === 'bank_transfer') { setQr(''); return; }
-    const invoiceUrl = new URL(`/pay/${encodeURIComponent(token)}`, window.location.origin).toString();
+    if (invoice.payment_method === 'bank_transfer') { setQr(''); setQrError(''); return; }
     let active = true;
     setQr(''); setQrError('');
     createQrDataUrl(invoiceUrl, { width: 384 })
       .then((value) => { if (active) setQr(value); })
       .catch(() => { if (active) setQrError('Could not generate the invoice QR. Use the link below to open this bill.'); });
     return () => { active = false; };
-  }, [invoice, token]);
+  }, [invoice, invoiceUrl, token]);
   const submitProof = async (event) => {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     if (!file || !reference.trim()) { setBusy(false); setError('Enter the transfer reference and attach your receipt.'); return; }
@@ -69,7 +70,14 @@ export default function OrderPaymentPage() {
         {!isBank && <p className="text-sm text-soft/60">Pay the courier when your order arrives.</p>}
         <p className="text-xs text-soft/45">Payment state: <span className="capitalize">{invoice.payment_status.replaceAll('_',' ')}</span></p>
       </div>
-      <div className="space-y-2 text-center">{isBank ? <BankPaymentQr account={selectedAccount} amount={invoice.total_amount} reference={`DA STORE ${invoice.order_number}`} /> : <><p className="text-sm font-semibold">Invoice QR</p>{qr ? <a href={new URL(`/pay/${encodeURIComponent(token)}`, window.location.origin).toString()} aria-label={`Open invoice for order ${invoice.order_number}`}><img alt={`Invoice QR for order ${invoice.order_number}`} src={qr} className="mx-auto w-full max-w-[240px] rounded-xl bg-white p-2"/></a> : qrError ? <p role="alert" className="text-xs text-red-300">{qrError}</p> : <div role="status" className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center rounded-xl bg-white/5"><Loader2 className="animate-spin"/></div>}<p className="text-[11px] text-soft/50">This QR opens this exact order bill. For bank-app payment, choose Bank Transfer at checkout.</p><a className="text-xs text-lime-300 underline underline-offset-2" href={new URL(`/pay/${encodeURIComponent(token)}`, window.location.origin).toString()}>Open this invoice</a></>}</div>
+      <div className="space-y-2 text-center">
+        {isBank ? <BankPaymentQr account={selectedAccount} amount={invoice.total_amount} reference={`DA STORE ${invoice.order_number}`} /> : <>
+          <p className="text-sm font-semibold">Invoice QR</p>
+          {qr ? <a href={invoiceUrl} aria-label={`Open invoice for order ${invoice.order_number}`}><img alt={`Invoice QR for order ${invoice.order_number}`} src={qr} className="mx-auto w-full max-w-[240px] rounded-xl bg-white p-2" /></a> : qrError ? <p role="alert" className="text-xs text-red-300">{qrError}</p> : <div role="status" className="mx-auto flex aspect-square w-full max-w-[240px] items-center justify-center rounded-xl bg-white/5"><Loader2 className="animate-spin" /></div>}
+          <p className="text-[11px] text-soft/50">This QR opens this exact order bill. For bank-app payment, choose Bank Transfer at checkout.</p>
+          <Link className="text-xs text-lime-300 underline underline-offset-2" to={invoicePath}>Open this invoice</Link>
+        </>}
+      </div>
     </section>
     {isBank && invoice.payment_status !== 'confirmed' && invoice.payment_status !== 'proof_submitted' && <section data-no-print className="rounded-3xl border border-white/10 bg-teal-deep/30 p-5 sm:p-7">
       <h2 className="text-xl font-semibold">Submit your transfer receipt</h2><p className="mt-1 text-sm text-soft/60">Enter the bank or JazzCash transaction ID and attach its receipt or screenshot. This only submits a verification request; it does not mark an order paid automatically.</p>

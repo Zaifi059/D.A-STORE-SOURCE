@@ -55,7 +55,7 @@ export default function VirtualTryOnModal({ product, onClose, onAddToCart }) {
     } catch (err) {
       const message = err.message || 'Something went wrong. Please try again.';
       setError(message === 'Server misconfiguration'
-        ? 'Virtual Try-On is not configured yet. Add a valid FAL_KEY from fal.ai in Supabase → Edge Function Secrets. The key stays private on the server.'
+        ? 'The free Try-On service is starting up. Please wait a minute and try again.'
         : message);
       setStatus('error');
     } finally {
