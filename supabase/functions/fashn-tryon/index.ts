@@ -81,21 +81,24 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        person_image: { url: model_image, path: model_image, orig_name: "person-photo", meta: { _type: "gradio.FileData" } },
-        garment_image: { url: garment_image, path: garment_image, orig_name: "product-photo", meta: { _type: "gradio.FileData" } },
-        category: category === "auto" ? "tops" : category,
-        garment_photo_type: garmentPhotoType,
-        num_timesteps: 30,
-        guidance_scale: 1.5,
-        seed: Math.floor(Math.random() * 2_000_000_000),
-        segmentation_free: true,
+        data: [
+          { url: model_image, path: model_image, orig_name: "person-photo", meta: { _type: "gradio.FileData" } },
+          { url: garment_image, path: garment_image, orig_name: "product-photo", meta: { _type: "gradio.FileData" } },
+          category === "auto" ? "tops" : category,
+          garmentPhotoType,
+          30,
+          1.5,
+          Math.floor(Math.random() * 2_000_000_000),
+          true,
+        ],
       }),
       signal: AbortSignal.timeout(120_000),
     });
 
     const responseText = await hfResponse.text();
     if (!hfResponse.ok) {
-      console.error(`Hugging Face try-on returned ${hfResponse.status} (user ${user.id}):`, responseText.slice(0, 1200));
+      // Do not log upstream response bodies: Gradio validation echoes signed photo URLs.
+      console.error(`Hugging Face try-on returned ${hfResponse.status} (user ${user.id})`);
       if (hfResponse.status === 429 || /queue.{0,20}(full|busy)|too many requests/i.test(responseText)) {
         return json({ error: "The free Try-On queue is busy. Please wait a minute and try again." }, 429);
       }
@@ -109,13 +112,15 @@ Deno.serve(async (req: Request) => {
     try {
       result = JSON.parse(responseText);
     } catch {
-      console.error("Hugging Face returned an invalid response:", responseText.slice(0, 1200));
+      console.error("Hugging Face returned an invalid JSON response");
       return json({ error: "The free Try-On model returned an unreadable result. Please try again." }, 502);
     }
 
-    const rawImageUrl = result.output?.url ?? result.data?.output?.url;
+    const responseData = result.data as unknown;
+    const firstDataOutput = Array.isArray(responseData) ? responseData[0] as { url?: string } | undefined : undefined;
+    const rawImageUrl = result.output?.url ?? result.data?.output?.url ?? firstDataOutput?.url;
     if (!rawImageUrl) {
-      console.error("Hugging Face response contained no output image:", responseText.slice(0, 1200));
+      console.error("Hugging Face response contained no output image");
       return json({ error: "The free Try-On model did not return an image. Please try again." }, 502);
     }
 
