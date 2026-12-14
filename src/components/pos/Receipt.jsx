@@ -12,15 +12,9 @@ export default function Receipt({ sale }) {
   const subtotal = Number(order.subtotal_amount ?? order.total_amount ?? 0);
   const discount = Number(order.discount_amount ?? 0);
   const total = Number(order.total_amount ?? 0);
-<<<<<<< HEAD
   const change = Number(order.change_due ?? 0);
-  const amountPaid = Number(order.amount_paid ?? order.amount_received ?? total);
-  const amountTendered = amountPaid + (method === 'cash' ? change : 0);
-=======
   const amountPaid = Number(order.amount_paid ?? order.amount_received ?? total);
   const amountTendered = Number(order.amount_received ?? amountPaid);
-  const change = Number(order.change_due ?? 0);
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
   const balanceDue = Number(order.balance_due ?? Math.max(0, total - amountPaid));
 
   useEffect(() => {
@@ -86,11 +80,7 @@ export default function Receipt({ sale }) {
         {discount > 0 && <div className="flex justify-between gap-3"><span className="text-[#64748B]">Discount</span><span>-{formatPKR(discount)}</span></div>}
         <div className="flex justify-between gap-3 border-t border-[#CBD5E1] pt-2 text-[14px] font-bold"><span>Total</span><span>{formatPKR(total)}</span></div>
         <div className="flex justify-between gap-3 pt-1"><span className="text-[#64748B]">Payment</span><span>{method === 'cash' ? 'Cash' : 'Bank transfer'}</span></div>
-<<<<<<< HEAD
         <div className="flex justify-between gap-3"><span className="text-[#64748B]">{method === 'cash' ? 'Received (Cash)' : 'Received'}</span><span>{formatPKR(amountTendered)}</span></div>
-=======
-        <div className="flex justify-between gap-3"><span className="text-[#64748B]">Received</span><span>{formatPKR(amountTendered)}</span></div>
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
         {change > 0 && <div className="flex justify-between gap-3 font-semibold"><span>Change</span><span>{formatPKR(change)}</span></div>}
         {balanceDue > 0 && order.customer_id && <div className="flex justify-between gap-3 font-semibold text-[#9A3412]"><span>Balance on account</span><span>{formatPKR(balanceDue)}</span></div>}
       </section>

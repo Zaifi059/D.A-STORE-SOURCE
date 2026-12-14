@@ -105,12 +105,8 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
   return ctx;
 }
-<<<<<<< HEAD
 
 /** Auth-aware providers can stay useful in isolated previews and tests. */
 export function useOptionalAuth() {
   return useContext(AuthContext) ?? { user: null, loading: false };
 }
-=======
-
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

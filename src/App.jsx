@@ -34,10 +34,7 @@ const IntegrationsPage = lazy(() => import('./pages/AdminUtilityPages').then((m)
 const SettingsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.SettingsPage })));
 const MarketplacePage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.MarketplacePage })));
 const MobileAppPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.MobileAppPage })));
-<<<<<<< HEAD
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
-=======
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 
 function Layout() {
   const { pathname } = useLocation();
@@ -79,13 +76,7 @@ export default function App() {
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="pay/:token" element={<OrderPaymentPage />} />
-<<<<<<< HEAD
         <Route path="checkout" element={<CheckoutPage />} />
-=======
-        <Route element={<ProtectedRoute />}>
-          <Route path="checkout" element={<CheckoutPage />} />
-        </Route>
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
       </Route>
 
       <Route element={<ProtectedRoute />}>

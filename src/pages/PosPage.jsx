@@ -74,13 +74,9 @@ export default function PosPage() {
 
   useEffect(() => {
     let active = true;
-<<<<<<< HEAD
     const query = supabase.from('bank_accounts').select('id,bank_name,account_title,account_number,iban').eq('is_active', true);
     const request = typeof query.order === 'function' ? query.order('created_at', { ascending: false }) : query;
     request
-=======
-    supabase.from('bank_accounts').select('id,bank_name,account_title,account_number,iban').eq('is_active', true).order('created_at', { ascending: false })
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
       .then(({ data }) => {
         if (!active) return;
         const accounts = data || [];
@@ -509,4 +505,3 @@ export default function PosPage() {
     </div>
   );
 }
-

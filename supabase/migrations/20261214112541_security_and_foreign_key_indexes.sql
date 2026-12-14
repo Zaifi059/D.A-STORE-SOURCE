@@ -12,7 +12,3 @@ create index if not exists order_items_variant_id_idx on public.order_items (var
 create index if not exists orders_cashier_id_idx on public.orders (cashier_id);
 create index if not exists orders_customer_id_idx on public.orders (customer_id);
 create index if not exists orders_user_id_idx on public.orders (user_id);
-<<<<<<< HEAD
-=======
-
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
