@@ -3,15 +3,20 @@ import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
+import WhatsAppActionButton from './components/WhatsAppActionButton';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProductGrid from './components/ProductGrid';
 import PageLoader from './components/PageLoader';
-import Hero from './components/Hero';
 import CollectionsPage from './pages/CollectionsPage';
 import AdminShell from './components/admin/AdminShell';
+import OfferBanner from './components/OfferBanner';
+import SupportBar from './components/SupportBar';
+import StorefrontHome from './components/StorefrontHome';
 
 // Route-level code splitting: these pages load only when visited.
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const CartPage = lazy(() => import('./pages/CartPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'));
 const OrderPaymentPage = lazy(() => import('./pages/OrderPaymentPage'));
@@ -29,30 +34,29 @@ const IntegrationsPage = lazy(() => import('./pages/AdminUtilityPages').then((m)
 const SettingsPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.SettingsPage })));
 const MarketplacePage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.MarketplacePage })));
 const MobileAppPage = lazy(() => import('./pages/AdminUtilityPages').then((m) => ({ default: m.MobileAppPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function Layout() {
   const { pathname } = useLocation();
   return (
     <div className="showroom-bg flex min-h-screen flex-col text-soft">
+      <SupportBar />
       <Navbar />
-      <main key={pathname} className="page-enter mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-28 sm:px-6">
+      <OfferBanner />
+      <main key={pathname} className={`page-enter w-full flex-1 pb-16 ${pathname === '/' ? 'max-w-none px-0 pt-4' : 'mx-auto max-w-7xl px-4 pt-8 sm:px-6'}`}>
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>
       </main>
       <Footer />
       <CartDrawer />
+      <WhatsAppActionButton />
     </div>
   );
 }
 
 function Home() {
-  return (
-    <>
-      <Hero />
-      <ProductGrid title="The Collection" />
-    </>
-  );
+  return <StorefrontHome />;
 }
 
 export default function App() {
@@ -64,14 +68,15 @@ export default function App() {
         <Route path="new-arrivals" element={<ProductGrid title="New Arrivals" sortBy="newest" />} />
         <Route path="collections" element={<CollectionsPage />} />
         <Route path="favorites" element={<FavoritesPage />} />
+        <Route path="cart" element={<CartPage />} />
+        <Route element={<ProtectedRoute />}><Route path="account" element={<AccountPage />} /></Route>
         <Route path="about" element={<AboutPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="install" element={<MobileAppPage />} />
         <Route path="product/:id" element={<ProductDetail />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="pay/:token" element={<OrderPaymentPage />} />
-        <Route element={<ProtectedRoute />}>
-          <Route path="checkout" element={<CheckoutPage />} />
-        </Route>
+        <Route path="checkout" element={<CheckoutPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>
@@ -90,7 +95,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Suspense fallback={<PageLoader />}><NotFoundPage /></Suspense>} />
     </Routes>
   );
 }

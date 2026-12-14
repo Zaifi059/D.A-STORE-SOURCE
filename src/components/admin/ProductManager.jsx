@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Layers, Loader2, Pencil, Plus, Search, Shirt } from 'lucide-react';
+import { Layers, Loader2, Pencil, Plus, Search, Shirt, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatPKR } from '../../lib/format';
+import { deleteProductImages, productImagePathFromUrl } from '../../lib/storage';
 import { LOW_STOCK_THRESHOLD } from '../StockBadge';
 import ProductForm from './ProductForm';
 import VariantsDialog from './VariantsDialog';
@@ -54,6 +55,7 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
   const [variantsFor, setVariantsFor] = useState(null);
   const [q, setQ] = useState('');
   const [actionError, setActionError] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
 
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -68,6 +70,42 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
     setActionError('');
     const { error } = await supabase.from('products').update({ is_active: !p.is_active }).eq('id', p.id);
     if (error) setActionError(error.message);
+  };
+
+  const deleteProduct = async (product) => {
+    if (!window.confirm(`Permanently delete “${product.name}” and its stored images? Products with sales or purchase history cannot be deleted.`)) return;
+    setDeletingId(product.id);
+    setActionError('');
+    try {
+      const { data: imageRows, error: imagesError } = await supabase
+        .from('product_images')
+        .select('image_url, image_path')
+        .eq('product_id', product.id);
+      if (imagesError) throw imagesError;
+
+      const paths = [
+        product.image_path || productImagePathFromUrl(product.image_url),
+        ...(imageRows ?? []).map((image) => image.image_path || productImagePathFromUrl(image.image_url)),
+      ].filter(Boolean);
+
+      const { error: deleteError } = await supabase.from('products').delete().eq('id', product.id);
+      if (deleteError) {
+        if (deleteError.code === '23503') {
+          throw new Error('This product has sales, stock, or purchase history and cannot be deleted. Deactivate it instead.');
+        }
+        throw deleteError;
+      }
+
+      try {
+        await deleteProductImages(paths);
+      } catch (storageError) {
+        setActionError(`Product deleted, but an old image could not be removed from storage: ${storageError.message}`);
+      }
+    } catch (err) {
+      setActionError(err.message || 'Could not delete this product.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -116,7 +154,7 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
                       </div>
                       <div className="min-w-0">
                         <p className="truncate">{p.name}</p>
-                        <p className="truncate text-xs text-[#91A0B5]">{p.sku || '—'} · {p.vton_category}</p>
+                        <p className="truncate text-xs text-[#91A0B5]">{p.sku || '—'}</p>
                       </div>
                     </div>
                   </td>
@@ -139,6 +177,14 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
                     </button>
                     <button onClick={() => setEditing(p)} className="rounded-full border border-[#253244] p-2 transition hover:border-[#FF7818] hover:text-[#FF9A45]" aria-label={`Edit ${p.name}`}>
                       <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => deleteProduct(p)}
+                      disabled={deletingId === p.id}
+                      className="ml-2 rounded-full border border-[#253244] p-2 text-red-300 transition hover:border-red-400 hover:bg-red-400/10 disabled:opacity-50"
+                      aria-label={`Delete ${p.name}`}
+                    >
+                      {deletingId === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                     </button>
                   </td>
                 </tr>

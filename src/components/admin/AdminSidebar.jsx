@@ -18,6 +18,7 @@ const groups = [
       { label: 'Orders', to: '/admin?tab=orders', icon: ReceiptText, key: 'orders' },
       { label: 'Customers', to: '/payments', icon: Users, key: 'customers' },
       { label: 'Catalog & Stock', to: '/admin?tab=products', icon: Package, key: 'products' },
+      { label: 'Storefront Offers', to: '/admin?tab=storefront', icon: Tags, key: 'storefront', adminOnly: true },
     ],
   },
   {
@@ -62,7 +63,8 @@ function isActive(key, location) {
   if (key === 'pos') return location.pathname === '/pos';
   if (key === 'orders') return location.pathname === '/admin' && tab === 'orders';
   if (key === 'inventory') return location.pathname === '/admin' && tab === 'inventory';
-  if (key === 'products') return location.pathname === '/admin' && tab !== 'orders';
+  if (key === 'storefront') return location.pathname === '/admin' && tab === 'storefront';
+  if (key === 'products') return location.pathname === '/admin' && !['orders', 'storefront'].includes(tab);
   if (key === 'customers') return location.pathname === '/payments';
   if (key === 'online') return false;
   if (['purchasing','suppliers','pricing','promotions','stores','staff'].includes(key)) return location.pathname === `/operations/${key}`;

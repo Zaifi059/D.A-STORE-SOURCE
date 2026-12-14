@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { formatPKR } from '../lib/format';
+import { downloadTablePdf } from '../lib/pdfReport';
 
 const inputClass = 'w-full rounded-lg border border-[#253244] bg-[#080D14] px-3 py-2 text-sm text-[#F5F7FA] outline-none focus:border-[#FF7818]';
 const cardClass = 'rounded-xl border border-[#253244] bg-[#111A25] p-4';
@@ -28,27 +29,79 @@ function useAdminOnly() {
 
 export function ReportsPage() {
   const denied = useAdminOnly();
-  const [days, setDays] = useState(30); const [orders, setOrders] = useState([]); const [busy, setBusy] = useState(true); const [error, setError] = useState('');
+  const [days, setDays] = useState(30); const [orders, setOrders] = useState([]); const [inventory, setInventory] = useState([]); const [busy, setBusy] = useState(true); const [error, setError] = useState('');
   const load = useCallback(async () => {
     setBusy(true); setError('');
     const since = new Date(); since.setDate(since.getDate() - Number(days));
-    const { data, error: queryError } = await supabase.from('orders').select('id,order_number,total_amount,status,channel,payment_method,created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: false });
-    if (queryError) setError(queryError.message); else setOrders(data || []);
+    const [ordersResult, inventoryResult] = await Promise.all([
+      supabase.from('orders').select('id,order_number,total_amount,status,channel,payment_method,created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: false }),
+      supabase.from('products').select('name,sku,category,price,sale_price,stock_count,is_active').order('name'),
+    ]);
+    if (ordersResult.error || inventoryResult.error) setError(ordersResult.error?.message || inventoryResult.error?.message);
+    else { setOrders(ordersResult.data || []); setInventory(inventoryResult.data || []); }
     setBusy(false);
   }, [days]);
   useEffect(() => { load(); }, [load]);
   const completed = useMemo(() => orders.filter((order) => ['completed', 'delivered'].includes(order.status)), [orders]);
   const revenue = completed.reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
   const average = completed.length ? revenue / completed.length : 0;
+  const stockUnits = inventory.reduce((sum, product) => sum + Number(product.stock_count || 0), 0);
+  const outOfStock = inventory.filter((product) => Number(product.stock_count || 0) <= 0).length;
   const channels = ['online', 'pos'].map((channel) => ({ channel, count: completed.filter((order) => order.channel === channel).length, total: completed.filter((order) => order.channel === channel).reduce((sum, order) => sum + Number(order.total_amount || 0), 0) }));
+  const downloadPdf = () => {
+    const end = new Date();
+    const start = new Date(); start.setDate(start.getDate() - Number(days));
+    const dateLabel = (date) => date.toLocaleDateString('en-PK', { dateStyle: 'medium' });
+    downloadTablePdf({
+      fileName: `da-store-sales-report-last-${days}-days.pdf`,
+      title: 'Sales report',
+      subtitle: `Period: ${dateLabel(start)} to ${dateLabel(end)} | Order activity and realized sales`,
+      summaries: [
+        { label: 'Realized sales', value: formatPKR(revenue) },
+        { label: 'Completed orders', value: String(completed.length) },
+        { label: 'Average order', value: formatPKR(average) },
+      ],
+      columns: [
+        { key: 'order_number', label: 'Order', width: 54, value: (row) => `#${row.order_number}` },
+        { key: 'created_at', label: 'Date', width: 94, value: (row) => new Date(row.created_at).toLocaleDateString('en-PK') },
+        { key: 'status', label: 'Status', width: 76 },
+        { key: 'channel', label: 'Channel', width: 72 },
+        { key: 'payment_method', label: 'Payment', width: 94 },
+        { key: 'total_amount', label: 'Total', width: 121, value: (row) => formatPKR(row.total_amount) },
+      ],
+      rows: orders,
+    });
+  };
+  const downloadInventoryPdf = () => {
+    const stockAsOf = new Date().toLocaleDateString('en-PK', { dateStyle: 'medium' });
+    downloadTablePdf({
+      fileName: 'da-store-inventory-report.pdf',
+      title: 'Inventory report',
+      subtitle: `Current stock as of ${stockAsOf} | Product catalog and on-hand quantities`,
+      summaries: [
+        { label: 'Products', value: String(inventory.length) },
+        { label: 'Units on hand', value: String(stockUnits) },
+        { label: 'Out of stock', value: String(outOfStock) },
+      ],
+      columns: [
+        { key: 'name', label: 'Product', width: 150 },
+        { key: 'sku', label: 'SKU', width: 80 },
+        { key: 'category', label: 'Category', width: 90 },
+        { key: 'price', label: 'Price', width: 70, value: (row) => formatPKR(row.sale_price ?? row.price) },
+        { key: 'stock_count', label: 'Stock', width: 55 },
+        { key: 'is_active', label: 'Status', width: 66, value: (row) => row.is_active ? 'Active' : 'Inactive' },
+      ],
+      rows: inventory,
+    });
+  };
   if (denied) return denied;
   return shell('Reports', <>
-    <div className="flex flex-wrap items-end gap-3"><label className="w-44 space-y-1 text-xs text-[#91A0B5]">Date range<select value={days} onChange={(event) => setDays(event.target.value)} className={inputClass}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label><button className="rounded-lg border border-[#253244] p-2 text-[#91A0B5]" onClick={load} aria-label="Refresh report"><RefreshCw size={16} /></button><button className={`${buttonClass} ml-auto`} disabled={!orders.length} onClick={() => downloadCsv(`da-store-orders-${days}-days.csv`, [['order_number','Order'],['created_at','Created at'],['status','Status'],['channel','Channel'],['payment_method','Payment method'],['total_amount','Total PKR']], orders)}><Download size={16} /> Export orders</button></div>
+    <div className="flex flex-wrap items-end gap-3"><label className="w-44 space-y-1 text-xs text-[#91A0B5]">Date range<select value={days} onChange={(event) => setDays(event.target.value)} className={inputClass}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label><button className="rounded-lg border border-[#253244] p-2 text-[#91A0B5]" onClick={load} aria-label="Refresh report"><RefreshCw size={16} /></button><div className="ml-auto flex flex-wrap gap-2"><button className="rounded-lg border border-[#253244] px-3 py-2 text-sm text-[#F5F7FA] disabled:opacity-50" disabled={!orders.length} onClick={() => downloadCsv(`da-store-orders-${days}-days.csv`, [['order_number','Order'],['created_at','Created at'],['status','Status'],['channel','Channel'],['payment_method','Payment method'],['total_amount','Total PKR']], orders)}><Download size={16} className="mr-2 inline" />Export CSV</button><button className="rounded-lg border border-[#253244] px-3 py-2 text-sm text-[#F5F7FA] disabled:opacity-50" disabled={busy || !!error} onClick={downloadInventoryPdf}><Download size={16} className="mr-2 inline" />Inventory PDF</button><button className={buttonClass} disabled={busy || !!error} onClick={downloadPdf}><Download size={16} />Sales PDF</button></div></div>
     {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">Could not load report: {error}</p>}
     <div className="grid gap-3 sm:grid-cols-3"><article className={cardClass}><p className="text-xs text-[#91A0B5]">Realized sales</p><p className="mt-2 text-2xl font-semibold">{formatPKR(revenue)}</p><p className="mt-1 text-[11px] text-[#91A0B5]">Completed and delivered orders</p></article><article className={cardClass}><p className="text-xs text-[#91A0B5]">Completed orders</p><p className="mt-2 text-2xl font-semibold">{completed.length}</p><p className="mt-1 text-[11px] text-[#91A0B5]">Of {orders.length} total orders in range</p></article><article className={cardClass}><p className="text-xs text-[#91A0B5]">Average order</p><p className="mt-2 text-2xl font-semibold">{formatPKR(average)}</p><p className="mt-1 text-[11px] text-[#91A0B5]">Completed and delivered orders</p></article></div>
     <div className="overflow-x-auto rounded-xl border border-[#253244] bg-[#111A25]"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-[#151F2B] text-xs uppercase text-[#91A0B5]"><tr><th className="p-3">Channel</th><th className="p-3">Orders</th><th className="p-3">Sales</th></tr></thead><tbody className="divide-y divide-[#253244]">{channels.map((item) => <tr key={item.channel}><td className="p-3 capitalize">{item.channel === 'pos' ? 'Point of sale' : 'Online store'}</td><td className="p-3">{item.count}</td><td className="p-3">{formatPKR(item.total)}</td></tr>)}</tbody></table></div>
     {busy && <p className="text-sm text-[#91A0B5]">Updating report…</p>}
-  </>, 'Sales are calculated from completed and delivered orders; cancelled and pending orders are excluded from realized sales.');
+  </>, 'Download sales and current inventory reports. Realized sales include completed and delivered orders; cancelled and pending orders are excluded.');
 }
 
 export function MarketplacePage() {
@@ -74,7 +127,18 @@ export function MarketplacePage() {
 export function SettingsPage() {
   const denied = useAdminOnly();
   const [rows, setRows] = useState([]); const [key, setKey] = useState(''); const [value, setValue] = useState(''); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => { setError(''); const { data, error: queryError } = await supabase.from('business_settings').select('key,value,updated_at').order('key'); if (queryError) setError(queryError.message); else setRows(data || []); }, []);
+  const [whatsappPhone, setWhatsappPhone] = useState(''); const [whatsappMessage, setWhatsappMessage] = useState('Hello, I need help from D.A STORE.');
+  const load = useCallback(async () => {
+    setError('');
+    const { data, error: queryError } = await supabase.from('business_settings').select('key,value,updated_at').order('key');
+    if (queryError) setError(queryError.message); else {
+      const settings = data || [];
+      setRows(settings);
+      const contact = settings.find((row) => row.key === 'whatsapp_contact')?.value;
+      setWhatsappPhone(contact?.phone || '');
+      setWhatsappMessage(contact?.message || 'Hello, I need help from D.A STORE.');
+    }
+  }, []);
   useEffect(() => { load(); }, [load]);
   const edit = (row) => { setKey(row.key); setValue(typeof row.value === 'string' ? row.value : JSON.stringify(row.value)); setNotice(''); };
   const save = async (event) => {
@@ -83,13 +147,38 @@ export function SettingsPage() {
     setBusy(true); const { error: saveError } = await supabase.from('business_settings').upsert({ key: key.trim(), value: parsed, updated_at: new Date().toISOString() }); setBusy(false);
     if (saveError) setError(saveError.message); else { setNotice('Setting saved.'); setKey(''); setValue(''); await load(); }
   };
+  const saveWhatsApp = async (event) => {
+    event.preventDefault(); setError(''); setNotice('');
+    let phone = whatsappPhone.replace(/\D/g, '');
+    if (phone.startsWith('00')) phone = phone.slice(2);
+    if (phone.startsWith('0') && phone.length === 11) phone = `92${phone.slice(1)}`;
+    if (phone && (phone.length < 10 || phone.length > 15)) {
+      setError('Enter a valid WhatsApp number with its country code, such as +92 300 1234567.');
+      return;
+    }
+    setBusy(true);
+    const { error: saveError } = await supabase.from('business_settings').upsert({
+      key: 'whatsapp_contact',
+      value: { phone, message: whatsappMessage.trim() || 'Hello, I need help from D.A STORE.' },
+      updated_at: new Date().toISOString(),
+    });
+    setBusy(false);
+    if (saveError) setError(saveError.message); else { setNotice(phone ? 'WhatsApp contact saved.' : 'WhatsApp button disabled.'); await load(); }
+  };
   if (denied) return denied;
   return shell('Store settings', <>
     {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}{notice && <p role="status" className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 text-sm text-green-300">{notice}</p>}
+    <form onSubmit={saveWhatsApp} className={`${cardClass} max-w-3xl space-y-3`}>
+      <div><h2 className="font-semibold">WhatsApp contact button</h2><p className="mt-1 text-xs text-[#91A0B5]">Customers see a WhatsApp button across the storefront. Leave the number blank to hide it.</p></div>
+      <label className="block space-y-1 text-xs text-[#91A0B5]">WhatsApp number<input type="tel" inputMode="tel" maxLength={24} value={whatsappPhone} onChange={(event) => setWhatsappPhone(event.target.value)} placeholder="+92 300 1234567" className={inputClass} /></label>
+      <p className="-mt-2 text-[11px] text-[#91A0B5]">Include the country code. A local Pakistani number beginning with 03 is converted automatically.</p>
+      <label className="block space-y-1 text-xs text-[#91A0B5]">Welcome message<textarea maxLength={300} rows={2} value={whatsappMessage} onChange={(event) => setWhatsappMessage(event.target.value)} className={inputClass} placeholder="Hello, I need help from D.A STORE." /></label>
+      <button disabled={busy} className={buttonClass}>{busy ? 'Saving…' : 'Save WhatsApp settings'}</button>
+    </form>
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,.8fr)]"><div className="overflow-x-auto rounded-xl border border-[#253244] bg-[#111A25]"><table className="w-full min-w-[440px] text-left text-sm"><thead className="bg-[#151F2B] text-xs uppercase text-[#91A0B5]"><tr><th className="p-3">Setting key</th><th className="p-3">Value</th><th className="p-3">Updated</th><th /></tr></thead><tbody className="divide-y divide-[#253244]">{rows.map((row) => <tr key={row.key}><td className="p-3 font-mono text-xs">{row.key}</td><td className="max-w-64 truncate p-3">{typeof row.value === 'string' ? row.value : JSON.stringify(row.value)}</td><td className="p-3 text-xs text-[#91A0B5]">{new Date(row.updated_at).toLocaleDateString()}</td><td className="p-3"><button className="rounded-md border border-[#253244] px-3 py-1 text-xs" onClick={() => edit(row)}>Edit</button></td></tr>)}{!rows.length && <tr><td colSpan={4} className="p-6 text-center text-[#91A0B5]">No settings saved yet.</td></tr>}</tbody></table></div>
       <form onSubmit={save} className={`${cardClass} space-y-3`}><h2 className="font-semibold">Add or update a setting</h2><label className="block space-y-1 text-xs text-[#91A0B5]">Key<input required pattern="[a-zA-Z0-9_.-]+" value={key} onChange={(event) => setKey(event.target.value)} placeholder="store_name" className={inputClass} /></label><label className="block space-y-1 text-xs text-[#91A0B5]">Value<textarea required value={value} onChange={(event) => setValue(event.target.value)} rows={4} placeholder="Text, number, boolean, or JSON" className={inputClass} /></label><p className="text-[11px] text-[#91A0B5]">Valid JSON is stored as structured data; other values are stored as text.</p><button disabled={busy} className={buttonClass}>{busy ? 'Saving…' : 'Save setting'}</button></form></div>
     <BankAccountsManager />
-  </>, 'Manage key/value settings and the bank accounts customers can use for transfers. Only administrators can make changes.');
+  </>, 'Manage the WhatsApp contact button, key/value settings, and bank transfer accounts. Only administrators can make changes.');
 }
 
 function BankAccountsManager() {
@@ -122,7 +211,6 @@ export function IntegrationsPage() {
   if (denied) return denied;
   return shell('Integrations', <>
     <div className="grid gap-3 md:grid-cols-2"><article className={cardClass}><div className="flex items-center gap-2"><span className={`rounded-full p-1.5 ${dbStatus === 'connected' ? 'bg-green-500/10 text-green-300' : dbStatus === 'error' ? 'bg-red-500/10 text-red-300' : 'bg-yellow-500/10 text-yellow-300'}`}>{dbStatus === 'error' ? <WifiOff size={16} /> : <Wifi size={16} />}</span><h2 className="font-semibold">Supabase database</h2></div><p className="mt-3 text-sm text-[#91A0B5]">{dbStatus === 'connected' ? 'Connected; products, orders, and settings are available to the app.' : dbStatus === 'checking' ? 'Checking the database connection…' : `Connection failed: ${dbError}`}</p><button className="mt-4 rounded-lg border border-[#253244] px-3 py-2 text-xs" onClick={check}>Check connection</button></article>
-      <article className={cardClass}><div className="flex items-center gap-2"><span className="rounded-full bg-green-500/10 p-1.5 text-green-300"><Wifi size={16} /></span><h2 className="font-semibold">Free FASHN virtual try-on</h2></div><p className="mt-3 text-sm text-[#91A0B5]">Connected to FASHN VTON on Hugging Face ZeroGPU. No fal.ai key is required. Free usage has daily limits and may wait in a shared queue.</p><a className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#253244] px-3 py-2 text-xs" href="https://huggingface.co/spaces/fashn-ai/fashn-vton-1.5" target="_blank" rel="noreferrer">Open model status <ExternalLink size={13} /></a></article>
       <article className={cardClass}><h2 className="font-semibold">Marketplace catalog</h2><p className="mt-2 text-sm text-[#91A0B5]">Export active products as a catalog feed. No marketplace API credentials are configured for automatic syncing.</p><a href="/tools/marketplaces" className="mt-4 inline-flex rounded-lg border border-[#253244] px-3 py-2 text-xs">Open marketplace feed</a></article>
       <article className={cardClass}><h2 className="font-semibold">Netlify deployment</h2><p className="mt-2 text-sm text-[#91A0B5]">The online store is published on Netlify with production environment variables for this Supabase project.</p><a href="https://app.netlify.com/projects/dastore-v3/deploys" target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-lg border border-[#253244] px-3 py-2 text-xs">Open deploy history <ExternalLink size={13} /></a></article>
     </div>
@@ -130,7 +218,7 @@ export function IntegrationsPage() {
 }
 
 export function MobileAppPage() {
-  const denied = useAdminOnly(); const navigate = useNavigate();
+  const navigate = useNavigate();
   const [installPrompt, setInstallPrompt] = useState(null); const [installed, setInstalled] = useState(false); const [message, setMessage] = useState('');
   useEffect(() => {
     setInstalled(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
@@ -140,6 +228,5 @@ export function MobileAppPage() {
     return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
   }, []);
   const install = async () => { if (!installPrompt) return; await installPrompt.prompt(); const choice = await installPrompt.userChoice; setMessage(choice.outcome === 'accepted' ? 'Installation started.' : 'You can install D.A STORE later from your browser menu.'); setInstallPrompt(null); };
-  if (denied) return denied;
   return shell('Mobile app', <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(18rem,.7fr)]"><section className={`${cardClass} space-y-3`}><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#70E73C]/10 text-[#70E73C]"><Smartphone /></div><h2 className="text-lg font-semibold">Install D.A STORE</h2><p className="text-sm text-[#91A0B5]">Add the responsive D.A STORE web app to your home screen for an app-style launch and full-screen shopping experience.</p>{installed ? <p className="text-sm text-green-300">This app is installed.</p> : installPrompt ? <button className={buttonClass} onClick={install}>Install app</button> : <div className="space-y-2 rounded-lg border border-[#253244] p-3 text-xs text-[#91A0B5]"><p><strong className="text-[#F5F7FA]">Android / desktop:</strong> open the browser menu and choose “Install app” or “Add to Home screen”.</p><p><strong className="text-[#F5F7FA]">iPhone / iPad:</strong> tap Share, then “Add to Home Screen”.</p></div>}{message && <p role="status" className="text-sm text-green-300">{message}</p>}<button className="rounded-lg border border-[#253244] px-3 py-2 text-xs" onClick={() => navigate('/')}>Open online store</button></section><section className={cardClass}><h2 className="font-semibold">What works on mobile</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#91A0B5]"><li>Responsive product browsing and search</li><li>Favorites, cart, checkout, and order tracking</li><li>Account sign-in and confirmation</li><li>Installable home-screen shortcut</li></ul><p className="mt-4 text-xs text-[#91A0B5]">This is an installable web app. A separate native App Store or Play Store release is not included.</p></section></div>, 'Install the online store as a mobile-friendly web app.');
 }

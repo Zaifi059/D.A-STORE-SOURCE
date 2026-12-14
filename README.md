@@ -3,12 +3,12 @@
 <img src="https://img.shields.io/badge/D.A%20STORE-FASHION%20REDEFINED-111111?style=for-the-badge&labelColor=000000" alt="D.A STORE"/>
 
 # D.A STORE
-### dastorev2.netlify.app
+### dastore-v3.netlify.app
 ### THE DIGITAL HOME OF MODERN MENSWEAR
 
-**Discover. Experience. Try on. Shop.**
+**Discover. Shop. Get support.**
 
-A modern fashion-commerce experience built to bring the in-store shopping journey online — with a customer storefront, point-of-sale workspace, inventory management, admin tools, and AI-powered virtual try-on.
+A modern fashion-commerce experience with an online storefront, point-of-sale workspace, connected inventory and purchasing, admin tools, installable mobile web app, and WhatsApp customer support.
 
 <br/>
 
@@ -27,6 +27,8 @@ A modern fashion-commerce experience built to bring the in-store shopping journe
 > D.A STORE combines a polished clothing storefront with practical tools for running a fashion business.
 
 </div>
+
+---
 
 ---
 
@@ -56,8 +58,8 @@ Real-time inventory capabilities help keep product availability aligned with sto
 </td>
 <td width="50%" valign="top">
 
-### 👔 Virtual try-on
-FASHN VTON v1.5 integration brings an AI-assisted virtual try-on experience to the platform.
+### 📱 Mobile and customer support
+Install the storefront on a phone or contact the store through its admin-configured WhatsApp button.
 
 </td>
 </tr>
@@ -71,7 +73,9 @@ FASHN VTON v1.5 integration brings an AI-assisted virtual try-on experience to t
 | **Point of Sale** | A browser-based POS workspace for retail operations |
 | **Admin dashboard** | Administrative tools for managing the store |
 | **Live inventory** | Real-time inventory functionality powered by the backend |
-| **Virtual try-on** | FASHN VTON v1.5 integration through a Supabase Edge Function |
+| **Mobile web app** | Installable storefront with a service worker and home-screen instructions |
+| **Customer support** | WhatsApp action button configured from admin settings |
+| **Reports and receipts** | Sales and stock PDFs plus a thermal-friendly sales receipt |
 | **Role-aware access** | Customer, cashier, and admin roles |
 | **Responsive foundation** | A modern React application styled with Tailwind CSS |
 
@@ -86,22 +90,20 @@ flowchart TB
     A --> D["Admin Workspace"]
 
     B --> E["Browse Fashion"]
-    B --> F["Virtual Try-On"]
-    B --> G["Shopping Experience"]
+    B --> F["Shopping Experience"]
+    B --> G["WhatsApp Support"]
 
     C --> H["Web POS"]
     C --> I["Inventory Operations"]
 
     D --> J["Store Administration"]
-    D --> K["Role Management"]
+    D --> K["Reports and Settings"]
 
     E --> L[("Supabase")]
-    F --> M["FASHN VTON v1.5"]
     H --> L
     I --> L
     J --> L
     K --> L
-    M --> N["Supabase Edge Function"]
 ```
 
 ## 🛠️ TECHNOLOGY STACK
@@ -112,7 +114,7 @@ flowchart TB
 |:--:|:--:|:--:|
 | ![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=111) | ![Supabase](https://img.shields.io/badge/Supabase-Platform-3FCF8E?style=flat-square&logo=supabase&logoColor=white) | ![Vite](https://img.shields.io/badge/Vite-Build-646CFF?style=flat-square&logo=vite&logoColor=white) |
 | ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) | ![Edge Functions](https://img.shields.io/badge/Supabase-Edge_Functions-3FCF8E?style=flat-square&logo=supabase&logoColor=white) | ![PostCSS](https://img.shields.io/badge/PostCSS-CSS-DD3A0A?style=flat-square&logo=postcss&logoColor=white) |
-| ![React Router](https://img.shields.io/badge/React_Router-6-CA4245?style=flat-square&logo=reactrouter&logoColor=white) | ![FASHN](https://img.shields.io/badge/FASHN-VTON_v1.5-111111?style=flat-square) | ![Lucide](https://img.shields.io/badge/Lucide_React-Icons-F56565?style=flat-square) |
+| ![React Router](https://img.shields.io/badge/React_Router-6-CA4245?style=flat-square&logo=reactrouter&logoColor=white) | ![PWA](https://img.shields.io/badge/Installable-Mobile_Web_App-70E73C?style=flat-square) | ![Lucide](https://img.shields.io/badge/Lucide_React-Icons-F56565?style=flat-square) |
 
 </div>
 
@@ -136,7 +138,7 @@ flowchart TB
 <img src="https://img.shields.io/badge/🧾_POS-RETAIL%20CHECKOUT-292929?style=for-the-badge&labelColor=000000" alt="Point of sale"/>
 <img src="https://img.shields.io/badge/📦_INVENTORY-STOCK%20CONTROL-444444?style=for-the-badge&labelColor=000000" alt="Inventory management"/>
 
-<img src="https://img.shields.io/badge/👔_VIRTUAL%20TRY--ON-AI%20POWERED-5B21B6?style=for-the-badge&labelColor=1E1B4B" alt="Virtual try-on"/>
+<img src="https://img.shields.io/badge/📱_PWA-INSTALLABLE%20MOBILE%20STORE-166534?style=for-the-badge&labelColor=052E16" alt="Installable mobile web app"/>
 <img src="https://img.shields.io/badge/⚙️_ADMIN-STORE%20MANAGEMENT-0F766E?style=for-the-badge&labelColor=042F2E" alt="Admin dashboard"/>
 
 <br/><br/>
@@ -174,7 +176,7 @@ The deployed store is connected to the healthy Supabase project `hppydvuiwwbegdz
 
 The local `.env` contains this project's URL and publishable key. Netlify production, preview, branch, and local-development contexts use the same project settings. After registering the first account, bootstrap it as `admin` using a one-time privileged database migration; later staff role changes are available in **Operations → Staff**.
 
-The `fashn-tryon` Edge Function is deployed. Virtual try-on also needs the private `FAL_KEY` secret set in Supabase Edge Function secrets; do not put that secret in `.env` or frontend code.
+Sales and current stock reports can be downloaded as PDFs from **System → Reports**. The storefront's **Install app** link includes Android and iPhone home-screen instructions. Admins can set the customer-facing WhatsApp number and greeting under **System → Settings**.
 
 ### Requirements
 
@@ -265,29 +267,9 @@ VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 ---
 
-## ⚡ VIRTUAL TRY-ON — FASHN VTON v1.5
+## 📱 INSTALLABLE MOBILE WEB APP
 
-The repository includes a Supabase Edge Function at:
-
-```text
-supabase/functions/fashn-tryon
-```
-
-The function connects the application to the FASHN VTON v1.5 virtual try-on service.
-
-### Deploy the Edge Function
-
-```bash
-supabase functions deploy fashn-tryon
-```
-
-### Configure the FASHN API secret
-
-```bash
-supabase secrets set FAL_KEY=your_fal_key
-```
-
-Keep `FAL_KEY` on the server side as a Supabase secret. Do not expose it in the React application or commit it to Git.
+The storefront is an installable Progressive Web App. Open `/install` on the store, then follow the browser's install prompt or the iPhone **Share → Add to Home Screen** instructions. The store remains a website and does not require a separate WordPress extension or native app-store release.
 
 ---
 
@@ -303,9 +285,8 @@ D.A-STORE-SOURCE/
 │   └── Application source code
 │
 ├── supabase/
-│   └── functions/
-│       └── fashn-tryon/
-│           └── Virtual try-on Edge Function
+│   ├── functions/
+│   └── migrations/
 │
 ├── .env.example
 ├── .gitignore
@@ -334,8 +315,8 @@ flowchart TD
 
     C --> F["Explore clothing"]
     F --> G["Product experience"]
-    G --> H["Virtual try-on"]
-    G --> I["Shopping journey"]
+    G --> H["Shopping journey"]
+    G --> I["WhatsApp support"]
 
     D --> J["Open POS"]
     J --> K["Retail operations"]
@@ -346,7 +327,6 @@ flowchart TD
     K --> N[("Supabase backend")]
     M --> N
     I --> N
-    H --> O["FASHN VTON service"]
 ```
 
 ---
@@ -366,7 +346,7 @@ flowchart TD
 
 - [ ] Keep `.env` out of version control.
 - [ ] Use Supabase RLS policies for protected tables.
-- [ ] Keep service-role keys and FASHN/FAL secrets server-side.
+- [ ] Keep Supabase secret keys server-side; only publishable keys belong in the browser.
 - [ ] Restrict administrator role assignment to trusted operators.
 - [ ] Validate sensitive operations on the backend.
 - [ ] Review Supabase Storage permissions and access policies before production use.
@@ -439,3 +419,33 @@ This project is distributed under the **MIT License**. See the [`LICENSE`](LICEN
 <sub>© D.A STORE — Clothing & Fashion</sub>
 
 </div>
+
+---
+
+## 🏷️ Storefront campaign setup
+
+The storefront now uses the supplied D.A Store luxury banner, a black-and-gold theme, an Asia/Karachi countdown, campaign pricing, editable homepage offers and collections, guest cash-on-delivery checkout, and a full cart page. Admins manage the timer and homepage offers under **Admin → Storefront offers**.
+
+### Apply the database updates
+
+For a fresh Supabase project, run [`supabase/schema.sql`](supabase/schema.sql) once in the Supabase SQL Editor. It bundles the ordered migrations and includes the storefront campaign tables, collection seeds, sample catalog, newsletter signup, guest order RPC, and storage policies. For the connected project, apply only `supabase/migrations/20261214130000_storefront_campaigns_and_guest_checkout.sql` after the existing migrations have been applied. Keep the versioned migrations as the source of truth for future changes.
+
+The campaign banner and hero offer cards use Supabase Realtime. Public users can read offers and active collections; only admins can edit them. Online checkout applies the live offer again inside the stock-locked order transaction. Guest checkout is cash on delivery; bank transfer remains available to signed-in customers.
+
+### Authentication and first admin
+
+In Supabase Dashboard, open **Authentication → Providers → Email** and turn off **Confirm email** to let a new account sign in immediately. Create the first account through the site, then promote that account in the SQL Editor with:
+
+```sql
+update public.profiles
+set role = 'admin'
+where id = (select id from auth.users where email = 'YOUR_ADMIN_EMAIL');
+```
+
+The frontend only reads `VITE_SUPABASE_URL` and the public anon/publishable key. Do not expose the `service_role` key.
+
+### Local run and deploy
+
+Copy `.env.example` to `.env`, add the public anon key, then run `npm install` and `npm run dev`. Production builds use `npm run build`; deploy the generated `dist/` folder to Netlify or Vercel and set the same two Vite variables in the host's build environment. The SPA rewrite is configured for Netlify in `netlify.toml` and `public/_redirects`.
+
+The existing GitHub keep-alive workflow runs every three days. Add repository secrets named `SUPABASE_URL` and `SUPABASE_ANON_KEY` so its read-only REST request can reach the project.

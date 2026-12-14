@@ -5,18 +5,23 @@
 html, body, #root { min-height: 100%; }
 
 body {
-  background: #04090D;
-  color: #E4E4EA;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --da-gold: #C9A227;
+  --da-gold-light: #F3D77A;
+  --da-gold-dark: #8A6A12;
+  --da-black: #0B0B0B;
+  --da-charcoal: #141414;
+  background: var(--da-black);
+  color: #FFFFFF;
+  font-family: 'Montserrat', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Cinematic showroom atmosphere: teal haze, lime glow, faint grain. */
+/* Luxury charcoal showroom with a restrained gold glow and faint fabric grain. */
 .showroom-bg {
-  background-color: #04090D;
+  background-color: #0B0B0B;
   background-image:
-    radial-gradient(60% 50% at 75% 15%, rgba(40, 68, 68, 0.55) 0%, transparent 70%),
-    radial-gradient(40% 40% at 10% 85%, rgba(112, 231, 60, 0.07) 0%, transparent 70%),
+    radial-gradient(60% 50% at 75% 15%, rgba(201, 162, 39, 0.10) 0%, transparent 70%),
+    radial-gradient(40% 40% at 10% 85%, rgba(243, 215, 122, 0.035) 0%, transparent 70%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
 }
 
@@ -25,6 +30,13 @@ body {
 
 .scrollbar-none::-webkit-scrollbar { display: none; }
 .scrollbar-none { scrollbar-width: none; }
+
+.gold-texture {
+  background-image: linear-gradient(115deg, #F3D77A 0%, #C9A227 45%, #8A6A12 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

@@ -1,12 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Minus, Plus, Shirt, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatPKR } from '../lib/format';
+import { Link } from 'react-router-dom';
+import ProductImage from './ProductImage';
 
 export default function CartDrawer() {
   const navigate = useNavigate();
-  const { items, subtotal, isOpen, closeCart, setQuantity, removeItem } = useCart();
+  const { items, subtotal, syncError, isOpen, closeCart, setQuantity, removeItem } = useCart();
 
   const goCheckout = () => {
     closeCart();
@@ -32,6 +34,7 @@ export default function CartDrawer() {
         </div>
 
         <div className="scrollbar-none flex-1 space-y-3 overflow-y-auto p-5">
+          {syncError && <p role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-xs text-amber-200">Cart sync issue: {syncError}</p>}
           {items.length === 0 && <p className="py-16 text-center text-soft/40">Your cart is empty.</p>}
           <AnimatePresence initial={false}>
             {items.map((i) => (
@@ -45,16 +48,13 @@ export default function CartDrawer() {
                 className="flex gap-3 overflow-hidden rounded-2xl border border-white/5 bg-teal-deep/50 p-3"
               >
                 <div className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-teal/30">
-                  {i.image_url ? (
-                    <img src={i.image_url} alt={i.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center"><Shirt className="h-6 w-6 text-soft/20" /></div>
-                  )}
+                  <ProductImage src={i.image_url} alt={i.name} className="h-full w-full object-cover" />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <p className="truncate text-sm">{i.name}</p>
                   {i.size && <p className="truncate text-xs text-soft/50">{i.size} / {i.color}</p>}
-                  <p className="text-sm font-semibold text-lime-400">{formatPKR(i.price)}</p>
+                  <div className="flex flex-wrap items-baseline gap-2"><p className="text-sm font-semibold text-lime-400">{formatPKR(i.price)}</p>{(i.discount_percent > 0 || i.price < i.regular_price) && <del className="text-[10px] text-soft/40">{formatPKR(i.discount_percent > 0 ? i.base_price : i.regular_price)}</del>}</div>
+                  {i.discount_percent > 0 && <p className="text-[10px] font-semibold text-lime-300">-{i.discount_percent}% deal applied</p>}
                   <div className="mt-auto flex items-center justify-between">
                     <div className="flex items-center gap-2 rounded-full border border-white/10 px-2 py-1">
                       <button onClick={() => setQuantity(i.id, i.quantity - 1)} aria-label="Decrease"><Minus className="h-4 w-4" /></button>
@@ -90,6 +90,7 @@ export default function CartDrawer() {
             >
               Checkout
             </button>
+            <Link to="/cart" onClick={closeCart} className="block w-full text-center text-sm font-medium text-lime-300 hover:text-lime-200">View full cart</Link>
             <button onClick={closeCart} className="w-full text-center text-sm text-soft/50 hover:text-lime-400">
               Continue shopping
             </button>

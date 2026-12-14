@@ -111,7 +111,7 @@ export default function PosCart({
         </div>
         {method === 'bank_transfer' && lines.length > 0 && <div className="space-y-2 rounded-lg border border-[#253244] bg-[#111A25] p-2">
           {paymentAccounts.length > 1 && <label className="block space-y-1 text-[10px] text-[#91A0B5]">Payment account<select value={selectedBankAccount?.id || ''} onChange={(event) => setSelectedBankAccountId(event.target.value)} className="w-full rounded-lg border border-[#253244] bg-[#080D14] px-2 py-2 text-xs text-[#F5F7FA]">{paymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.account_title}</option>)}</select></label>}
-          <BankPaymentQr compact account={selectedBankAccount} amount={totals.received} reference="DA STORE POS" />
+          <BankPaymentQr compact account={selectedBankAccount} amount={totals.received} />
           <p className="text-center text-[10px] leading-4 text-[#91A0B5]">Check the customer’s successful transfer in your bank before completing the sale.</p>
         </div>}
         {totals.paymentError && <p className="text-[10px] text-red-300">{totals.paymentError}</p>}

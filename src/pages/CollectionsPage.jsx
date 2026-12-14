@@ -1,24 +1,18 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Loader2, Shirt } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
+import { useCategories } from '../hooks/useCategories';
+import { mergeCollections } from '../lib/collections';
 
 /** Collections are the distinct product categories, each linking to a filtered shop view. */
 export default function CollectionsPage() {
   const { products, loading, error } = useProducts();
+  const { categories: managedCategories } = useCategories();
 
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-lime-500" /></div>;
   if (error) return <p className="py-24 text-center text-red-400">Couldn't load collections: {error}</p>;
 
-  const collections = Object.values(
-    products.reduce((acc, p) => {
-      if (!p.category) return acc;
-      const entry = acc[p.category] ?? { name: p.category, count: 0, image_url: null };
-      entry.count += 1;
-      entry.image_url ??= p.image_url;
-      acc[p.category] = entry;
-      return acc;
-    }, {})
-  );
+  const collections = mergeCollections(managedCategories, products);
 
   return (
     <section>

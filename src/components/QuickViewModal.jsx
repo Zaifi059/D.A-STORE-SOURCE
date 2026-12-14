@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Minus, Plus, Shirt, X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { formatPKR } from '../lib/format';
-import { hasVariants, isOnSale, regularPriceFor, unitPriceFor } from '../lib/pricing';
+import { campaignPricing, hasVariants } from '../lib/pricing';
+import { useOffer } from '../context/OfferContext';
 import StockBadge from './StockBadge';
 import AddToCartButton from './AddToCartButton';
 import WishlistButton from './WishlistButton';
+import ProductImage from './ProductImage';
 
 /** Lightweight product preview over the shop. Uses the same cart logic as the product page. */
 export default function QuickViewModal({ product, onClose }) {
   const { addItem } = useCart();
+  const { discountPercent } = useOffer();
   const [qty, setQty] = useState(1);
   const soldOut = product.stock_count <= 0;
   const safeQty = Math.min(qty, Math.max(product.stock_count, 1));
+  const pricing = campaignPricing(product, null, discountPercent);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -45,11 +49,7 @@ export default function QuickViewModal({ product, onClose }) {
         className="relative grid max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-white/10 bg-midnight shadow-float md:grid-cols-2"
       >
         <div className="aspect-[3/4] bg-teal/30 md:aspect-auto">
-          {product.image_url ? (
-            <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full min-h-64 items-center justify-center"><Shirt className="h-16 w-16 text-soft/20" /></div>
-          )}
+          <ProductImage src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
         </div>
 
         <div className="flex flex-col gap-4 p-6 sm:p-8">
@@ -65,8 +65,9 @@ export default function QuickViewModal({ product, onClose }) {
 
           <h3 className="font-display text-3xl font-bold leading-tight">{product.name}</h3>
           <div className="flex items-center gap-3">
-            <p className="font-display text-2xl font-semibold text-lime-400">{formatPKR(unitPriceFor(product))}</p>
-            {isOnSale(product) && <p className="text-soft/40 line-through">{formatPKR(regularPriceFor(product))}</p>}
+            <p className="font-display text-2xl font-semibold text-lime-400">{formatPKR(pricing.price)}</p>
+            {pricing.compareAt && <p className="text-soft/40 line-through">{formatPKR(pricing.compareAt)}</p>}
+            {pricing.discountPercent > 0 && <span className="rounded-full bg-lime-500/15 px-2 py-1 text-xs font-semibold text-lime-300">-{pricing.discountPercent}%</span>}
             <StockBadge stock={product.stock_count} />
           </div>
           {product.description && <p className="line-clamp-4 text-sm leading-relaxed text-soft/60">{product.description}</p>}

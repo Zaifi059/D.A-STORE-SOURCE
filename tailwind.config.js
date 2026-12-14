@@ -4,19 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        midnight: '#04090D',
-        teal: { DEFAULT: '#284444', deep: '#162626' },
-        soft: '#E4E4EA',
-        // Electric lime brand accent. Overrides Tailwind's default lime scale.
-        lime: { 300: '#B4F59A', 400: '#8DEE63', 500: '#70E73C', 600: '#56C226' },
+        midnight: '#0B0B0B',
+        teal: { DEFAULT: '#1C1A16', deep: '#141414' },
+        soft: '#FFFFFF',
+        // Keep the existing utility names while mapping the storefront to D.A Store gold.
+        lime: { 300: '#F3D77A', 400: '#E6C75A', 500: '#C9A227', 600: '#8A6A12' },
       },
       fontFamily: {
         serif: ['"Playfair Display"', 'Georgia', 'serif'],
         display: ['"Playfair Display"', 'Georgia', 'serif'],
       },
       boxShadow: {
-        lime: '0 0 32px -4px rgba(112, 231, 60, 0.45)',
-        float: '0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 120px -30px rgba(40, 68, 68, 0.8)',
+        lime: '0 0 32px -4px rgba(201, 162, 39, 0.32)',
+        float: '0 40px 80px -20px rgba(0, 0, 0, 0.9), 0 0 120px -30px rgba(201, 162, 39, 0.12)',
       },
       keyframes: {
         drift: { '0%,100%': { transform: 'translate3d(0,0,0)' }, '50%': { transform: 'translate3d(0,-12px,0)' } },

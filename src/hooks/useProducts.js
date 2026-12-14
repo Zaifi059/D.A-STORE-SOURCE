@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 
 // Products with their size/color variants in one query.
 export const PRODUCT_SELECT = '*, product_variants(id, size, color, sku, price_override, stock_count, is_active)';
+export const PRODUCT_DETAIL_SELECT = `${PRODUCT_SELECT}, product_images(id, image_url, image_path, position)`;
 
 /**
  * Realtime updates send the product row without its nested variants,
@@ -115,7 +116,7 @@ export function useProduct(id) {
 
     runProductQuery(() => supabase
       .from('products')
-      .select(PRODUCT_SELECT)
+      .select(PRODUCT_DETAIL_SELECT)
       .eq('id', id)
       .eq('is_active', true)
       .maybeSingle())

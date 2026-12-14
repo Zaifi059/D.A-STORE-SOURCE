@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Loader2, Shirt } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Loader2, UserRound } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { formatPKR } from '../lib/format';
 import { inputCls, labelCls, primaryBtnCls } from '../lib/ui';
+import ProductImage from '../components/ProductImage';
 
-const PAYMENT_OPTIONS = [
-  { value: 'cash', label: 'Cash on Delivery' },
-  { value: 'bank_transfer', label: 'Bank Transfer' },
-];
+const PAYMENT_OPTIONS = [{ value: 'cash', label: 'Cash on Delivery' }, { value: 'bank_transfer', label: 'Bank Transfer' }];
 
 export default function CheckoutPage() {
   const { user, profile } = useAuth();
@@ -22,6 +20,7 @@ export default function CheckoutPage() {
     address: '',
     city: '',
     notes: '',
+    email: '',
     payment: 'cash',
   });
   const [busy, setBusy] = useState(false);
@@ -30,12 +29,17 @@ export default function CheckoutPage() {
   const [bankLoading, setBankLoading] = useState(true);
 
   useEffect(() => {
+    if (!user) { setBankLoading(false); return undefined; }
     let live = true;
     supabase.from('bank_accounts').select('id').eq('is_active', true).limit(1).then(({ data }) => {
       if (live) { setHasBankAccount(Boolean(data?.length)); setBankLoading(false); }
     });
     return () => { live = false; };
-  }, []);
+  }, [user]);
+
+  useEffect(() => {
+    if (profile) setForm((current) => ({ ...current, name: current.name || profile.full_name || '', phone: current.phone || profile.phone || '' }));
+  }, [profile]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -44,19 +48,14 @@ export default function CheckoutPage() {
     setBusy(true);
     setError('');
     try {
-      const { data, error: rpcError } = await supabase.rpc('process_order', {
-        p_channel: 'online',
-        p_payment_method: form.payment,
-        p_customer_info: {
-          name: form.name.trim(),
-          phone: form.phone.trim(),
-          email: user.email,
-          address: form.address.trim(),
-          city: form.city.trim(),
-          notes: form.notes.trim(),
-        },
-        p_items: items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity })),
-      });
+      const customerInfo = {
+        name: form.name.trim(), phone: form.phone.trim(), email: user?.email || form.email.trim(),
+        address: form.address.trim(), city: form.city.trim(), notes: form.notes.trim(),
+      };
+      const orderItems = items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity }));
+      const { data, error: rpcError } = user
+        ? await supabase.rpc('process_order', { p_channel: 'online', p_payment_method: form.payment, p_customer_info: customerInfo, p_items: orderItems })
+        : await supabase.rpc('place_guest_order', { p_customer_info: customerInfo, p_items: orderItems });
       if (rpcError) throw rpcError;
       clear();
       navigate(`/pay/${data.payment_token}`);
@@ -83,14 +82,10 @@ export default function CheckoutPage() {
         {items.map((i) => (
           <li key={i.id} className="flex items-center gap-3">
             <div className="h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-teal/30">
-              {i.image_url ? (
-                <img src={i.image_url} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full items-center justify-center"><Shirt className="h-4 w-4 text-soft/20" /></div>
-              )}
+              <ProductImage src={i.image_url} alt="" className="h-full w-full object-cover" />
             </div>
             <span className="min-w-0 flex-1 truncate text-sm text-soft/80">{i.name}{i.size && ` · ${i.size} / ${i.color}`} × {i.quantity}</span>
-            <span className="text-sm">{formatPKR(i.price * i.quantity)}</span>
+            <span className="text-right text-sm">{formatPKR(i.price * i.quantity)}{(i.discount_percent > 0 || i.price < i.regular_price) && <del className="mt-0.5 block text-[10px] text-soft/40">{formatPKR((i.discount_percent > 0 ? i.base_price : i.regular_price) * i.quantity)}</del>}</span>
           </li>
         ))}
       </ul>
@@ -105,7 +100,8 @@ export default function CheckoutPage() {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
       <div>
-        <h1 className="mb-8 font-display text-4xl font-bold sm:text-5xl">Checkout</h1>
+        <h1 className="mb-2 font-display text-4xl font-bold sm:text-5xl">Checkout</h1>
+        <p className="mb-8 text-sm text-soft/55">{user ? 'Your saved account is attached to this order.' : 'Check out as a guest. You can create an account later.'}</p>
 
         {/* Summary first on small screens so the total is visible before paying. */}
         <div className="mb-8 rounded-3xl border border-white/10 bg-teal-deep/40 p-5 lg:hidden">
@@ -121,8 +117,9 @@ export default function CheckoutPage() {
             </div>
             <div>
               <label htmlFor="co-phone" className={labelCls}>Phone</label>
-              <input id="co-phone" required type="tel" autoComplete="tel" placeholder="0300 1234567" value={form.phone} onChange={set('phone')} className={inputCls} />
+              <input id="co-phone" required type="tel" inputMode="tel" autoComplete="tel" placeholder="0300 1234567" value={form.phone} onChange={set('phone')} className={inputCls} />
             </div>
+            {!user && <div className="sm:col-span-2"><label htmlFor="co-email" className={labelCls}>Email (optional)</label><input id="co-email" type="email" autoComplete="email" value={form.email} onChange={set('email')} className={inputCls} /></div>}
             <div className="sm:col-span-2">
               <label htmlFor="co-address" className={labelCls}>Delivery address</label>
               <input id="co-address" required autoComplete="street-address" value={form.address} onChange={set('address')} className={inputCls} />
@@ -139,7 +136,7 @@ export default function CheckoutPage() {
 
           <fieldset className="space-y-3">
             <legend className={labelCls}>Payment method</legend>
-            {PAYMENT_OPTIONS.map((p) => (
+            {PAYMENT_OPTIONS.filter((p) => user || p.value === 'cash').map((p) => (
               <label
                 key={p.value}
                 className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition ${
@@ -161,6 +158,7 @@ export default function CheckoutPage() {
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Place order · {formatPKR(subtotal)}
           </button>
         </form>
+        {!user && <p className="mt-5 flex items-center gap-2 text-xs text-soft/45"><UserRound size={14} /> Prefer an account? <Link to="/login?returnTo=%2Fcheckout" className="text-lime-300 underline underline-offset-2">Log in</Link></p>}
       </div>
 
       <aside className="hidden h-fit space-y-4 rounded-3xl border border-white/10 bg-teal-deep/40 p-6 lg:sticky lg:top-28 lg:block">

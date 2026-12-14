@@ -1,37 +1,43 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Loader2, Minus, Plus, Shirt, Sparkles } from 'lucide-react';
+import { ArrowLeft, Loader2, Minus, Plus, X } from 'lucide-react';
 import { useProduct } from '../hooks/useProducts';
 import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
 import { formatPKR } from '../lib/format';
 import {
   defaultVariant,
   findVariant,
   hasVariants,
-  isOnSale,
-  regularPriceFor,
+  campaignPricing,
   stockFor,
-  unitPriceFor,
   variantOptions,
 } from '../lib/pricing';
 import StockBadge from '../components/StockBadge';
 import AddToCartButton from '../components/AddToCartButton';
 import WishlistButton from '../components/WishlistButton';
 import VariantPicker from '../components/VariantPicker';
-import VirtualTryOnModal from '../components/VirtualTryOnModal';
+import ProductImage from '../components/ProductImage';
+import { useOffer } from '../context/OfferContext';
 
 export default function ProductDetail() {
   const { id } = useParams();
+  const { addItem, closeCart } = useCart();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { user } = useAuth();
-  const { addItem } = useCart();
+  const { discountPercent } = useOffer();
   const { product, loading, error } = useProduct(id);
   const [selection, setSelection] = useState({ size: null, color: null });
   const [qty, setQty] = useState(1);
-  const [tryOnOpen, setTryOnOpen] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [zoomed, setZoomed] = useState(false);
+  const [failedImageUrls, setFailedImageUrls] = useState(() => new Set());
+
+  const images = useMemo(() => {
+    if (product?.product_images?.length) {
+      return [...product.product_images].sort((a, b) => a.position - b.position);
+    }
+    return product?.image_url ? [{ image_url: product.image_url, position: 0 }] : [];
+  }, [product]);
 
   const variantsExist = hasVariants(product);
   const { sizes, colors } = useMemo(() => variantOptions(product ?? {}), [product]);
@@ -42,6 +48,17 @@ export default function ProductDetail() {
     const first = defaultVariant(product);
     setSelection({ size: first?.size ?? null, color: first?.color ?? null });
   }, [product, variantsExist]);
+
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setFailedImageUrls(new Set());
+  }, [id]);
+  useEffect(() => {
+    if (!zoomed) return undefined;
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setZoomed(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [zoomed]);
 
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-lime-500" /></div>;
   if (error || !product) {
@@ -56,9 +73,7 @@ export default function ProductDetail() {
   const variant = variantsExist ? findVariant(product, selection.size, selection.color) : null;
   const stock = stockFor(product, variant);
   const soldOut = stock <= 0;
-  const price = unitPriceFor(product, variant);
-  const regular = regularPriceFor(product, variant);
-  const onSale = isOnSale(product, variant);
+  const pricing = campaignPricing(product, variant, discountPercent);
   const safeQty = Math.min(qty, Math.max(stock, 1));
 
   // A size is available if some active variant with that size and the selected color has stock.
@@ -70,12 +85,8 @@ export default function ProductDetail() {
     setQty(1);
   };
 
-  const openTryOn = () => {
-    if (!user) return navigate('/login', { state: { from: location } });
-    setTryOnOpen(true);
-  };
-
   const addToCart = () => addItem(product, safeQty, variant);
+  const buyNow = () => { addItem(product, safeQty, variant); closeCart(); navigate('/checkout'); };
 
   return (
     <div>
@@ -91,12 +102,33 @@ export default function ProductDetail() {
           className="relative md:col-span-6"
         >
           <div className="aspect-[3/4] overflow-hidden rounded-3xl border border-white/10 bg-teal/25 shadow-float">
-            {product.image_url ? (
-              <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center"><Shirt className="h-20 w-20 text-soft/20" /></div>
-            )}
+            <ProductImage
+              src={images[selectedImageIndex]?.image_url}
+              alt={`${product.name} image ${selectedImageIndex + 1}`}
+              width="900"
+              height="1200"
+              decoding="async"
+              onError={(url) => setFailedImageUrls((previous) => new Set(previous).add(url))}
+              className="h-full w-full object-cover"
+            />
           </div>
+          {images[selectedImageIndex]?.image_url && !failedImageUrls.has(images[selectedImageIndex].image_url) && <button type="button" onClick={() => setZoomed(true)} className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-black/70 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:border-[#C9A227] hover:text-[#E6C75A]">Zoom image</button>}
+          {images.length > 1 && (
+            <div className="mt-3 grid grid-cols-3 gap-3" aria-label="Product images">
+              {images.map((image, index) => (
+                <button
+                  key={image.id || image.image_path || image.position}
+                  type="button"
+                  onClick={() => setSelectedImageIndex(index)}
+                  aria-label={`Show product image ${index + 1}`}
+                  aria-pressed={selectedImageIndex === index}
+                  className={`aspect-square overflow-hidden rounded-xl border transition ${selectedImageIndex === index ? 'border-lime-400' : 'border-white/10 hover:border-white/40'}`}
+                >
+                  <ProductImage src={image.image_url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
           <WishlistButton productId={product.id} className="absolute right-4 top-4 !h-11 !w-11" />
         </motion.div>
 
@@ -110,8 +142,9 @@ export default function ProductDetail() {
           <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl">{product.name}</h1>
 
           <div className="flex flex-wrap items-center gap-4">
-            <p className="font-display text-3xl font-semibold text-lime-400">{formatPKR(price)}</p>
-            {onSale && <p className="text-lg text-soft/40 line-through">{formatPKR(regular)}</p>}
+            <p className="font-display text-3xl font-semibold text-lime-400">{formatPKR(pricing.price)}</p>
+            {pricing.compareAt && <p className="text-lg text-soft/40 line-through">{formatPKR(pricing.compareAt)}</p>}
+            {pricing.discountPercent > 0 && <span className="rounded-full bg-lime-500/15 px-2.5 py-1 text-xs font-bold text-lime-300">-{pricing.discountPercent}%</span>}
             {variantsExist ? (variant ? <StockBadge stock={stock} /> : null) : <StockBadge stock={stock} />}
           </div>
 
@@ -149,23 +182,12 @@ export default function ProductDetail() {
               soldOutLabel="Out of Stock"
               className="flex-1 py-4"
             />
-            <button
-              onClick={openTryOn}
-              className="flex flex-1 items-center justify-center gap-2 rounded-full border border-lime-500/60 py-4 font-semibold text-lime-400 transition hover:bg-lime-500/10"
-            >
-              <Sparkles className="h-5 w-5" /> Virtual Try-On
-            </button>
+            <button type="button" disabled={soldOut || (variantsExist && !variant)} onClick={buyNow} className="flex-1 rounded-full border border-[#C9A227]/60 px-6 py-3.5 text-sm font-semibold text-[#E6C75A] transition hover:bg-[#C9A227]/10 disabled:cursor-not-allowed disabled:opacity-40">Buy Now</button>
           </div>
         </motion.div>
       </div>
+      {zoomed && images[selectedImageIndex]?.image_url && !failedImageUrls.has(images[selectedImageIndex].image_url) && <div role="dialog" aria-modal="true" aria-label={`Zoomed image of ${product.name}`} onClick={() => setZoomed(false)} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/95 p-4"><button type="button" onClick={() => setZoomed(false)} aria-label="Close zoom" className="absolute right-5 top-5 rounded-full border border-white/20 p-2 text-white"><X size={20} /></button><ProductImage src={images[selectedImageIndex].image_url} alt={`${product.name}, enlarged`} width="1400" height="1800" loading="eager" onClick={(event) => event.stopPropagation()} className="max-h-full max-w-full object-contain" /></div>}
 
-      {tryOnOpen && (
-        <VirtualTryOnModal
-          product={product}
-          onClose={() => setTryOnOpen(false)}
-          onAddToCart={() => addItem(product, 1, variant)}
-        />
-      )}
     </div>
   );
 }

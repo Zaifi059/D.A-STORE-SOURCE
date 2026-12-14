@@ -62,7 +62,17 @@ export function AuthProvider({ children }) {
       options: { data: { full_name: fullName ?? null, phone: phone ?? null } },
     });
     if (error) throw error;
-    return data; // data.session is null if email confirmation is enabled
+    if (data.session) return data;
+
+    // Some projects return a user without a session. Immediately establish a
+    // session with the credentials just created so signup continues to Home.
+    const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+    if (loginError) {
+      const signInFailure = new Error('Your account was created, but automatic sign-in failed. Please try logging in.');
+      signInFailure.code = loginError.code;
+      throw signInFailure;
+    }
+    return loginData;
   }, []);
 
   const signOut = useCallback(async () => {
@@ -94,4 +104,9 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
   return ctx;
+}
+
+/** Auth-aware providers can stay useful in isolated previews and tests. */
+export function useOptionalAuth() {
+  return useContext(AuthContext) ?? { user: null, loading: false };
 }

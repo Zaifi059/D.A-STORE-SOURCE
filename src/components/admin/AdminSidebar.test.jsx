@@ -19,7 +19,8 @@ describe('AdminSidebar', () => {
     fireEvent.click(screen.getByRole('link', { name: /Orders/ }));
     expect(screen.getByRole('link', { name: /Orders/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('Suppliers')).toBeInTheDocument();
-    expect(screen.getAllByText('Soon').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: /Storefront Offers/ })).toBeInTheDocument();
+    expect(screen.queryByText('Soon')).not.toBeInTheDocument();
   });
 
   it('does not present admin-only modules as usable to a cashier', () => {

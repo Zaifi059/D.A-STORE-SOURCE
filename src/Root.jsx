@@ -1,6 +1,7 @@
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { OfferProvider } from './context/OfferContext';
 import { WishlistProvider } from './context/WishlistContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import App from './App';
@@ -11,11 +12,13 @@ export default function Root() {
     <BrowserRouter>
       <ErrorBoundary>
         <AuthProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <App />
-            </WishlistProvider>
-          </CartProvider>
+          <OfferProvider>
+            <CartProvider>
+              <WishlistProvider>
+                <App />
+              </WishlistProvider>
+            </CartProvider>
+          </OfferProvider>
         </AuthProvider>
       </ErrorBoundary>
     </BrowserRouter>

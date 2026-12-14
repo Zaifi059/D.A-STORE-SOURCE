@@ -43,7 +43,7 @@ function renderAt(path) {
 describe('routes', () => {
   it('renders the About page', async () => {
     renderAt('/about');
-    expect(await screen.findByText(/Dress better/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Dress better/i })).toBeInTheDocument();
   });
 
   it('renders the Contact page', async () => {
@@ -61,8 +61,9 @@ describe('routes', () => {
     expect(await screen.findByText(/Nothing saved yet/i)).toBeInTheDocument();
   });
 
-  it('redirects unknown paths to home', async () => {
+  it('shows a branded not found page for unknown paths', async () => {
     renderAt('/does-not-exist');
-    expect(await screen.findByText('The Collection')).toBeInTheDocument();
+    expect(await screen.findByText('404')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to D.A Store' })).toHaveAttribute('href', '/');
   });
 });
