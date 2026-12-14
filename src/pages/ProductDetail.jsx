@@ -26,6 +26,14 @@ export default function ProductDetail() {
   const { product, loading, error } = useProduct(id);
   const [selection, setSelection] = useState({ size: null, color: null });
   const [qty, setQty] = useState(1);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+  const images = useMemo(() => {
+    if (product?.product_images?.length) {
+      return [...product.product_images].sort((a, b) => a.position - b.position);
+    }
+    return product?.image_url ? [{ image_url: product.image_url, position: 0 }] : [];
+  }, [product]);
 
   const variantsExist = hasVariants(product);
   const { sizes, colors } = useMemo(() => variantOptions(product ?? {}), [product]);
@@ -36,6 +44,8 @@ export default function ProductDetail() {
     const first = defaultVariant(product);
     setSelection({ size: first?.size ?? null, color: first?.color ?? null });
   }, [product, variantsExist]);
+
+  useEffect(() => setSelectedImageIndex(0), [id]);
 
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-lime-500" /></div>;
   if (error || !product) {
@@ -80,12 +90,28 @@ export default function ProductDetail() {
           className="relative md:col-span-6"
         >
           <div className="aspect-[3/4] overflow-hidden rounded-3xl border border-white/10 bg-teal/25 shadow-float">
-            {product.image_url ? (
-              <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+            {images[selectedImageIndex]?.image_url ? (
+              <img src={images[selectedImageIndex].image_url} alt={`${product.name} image ${selectedImageIndex + 1}`} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center"><Shirt className="h-20 w-20 text-soft/20" /></div>
             )}
           </div>
+          {images.length > 1 && (
+            <div className="mt-3 grid grid-cols-3 gap-3" aria-label="Product images">
+              {images.map((image, index) => (
+                <button
+                  key={image.id || image.image_path || image.position}
+                  type="button"
+                  onClick={() => setSelectedImageIndex(index)}
+                  aria-label={`Show product image ${index + 1}`}
+                  aria-pressed={selectedImageIndex === index}
+                  className={`aspect-square overflow-hidden rounded-xl border transition ${selectedImageIndex === index ? 'border-lime-400' : 'border-white/10 hover:border-white/40'}`}
+                >
+                  <img src={image.image_url} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
           <WishlistButton productId={product.id} className="absolute right-4 top-4 !h-11 !w-11" />
         </motion.div>
 
@@ -145,3 +171,4 @@ export default function ProductDetail() {
     </div>
   );
 }
+
