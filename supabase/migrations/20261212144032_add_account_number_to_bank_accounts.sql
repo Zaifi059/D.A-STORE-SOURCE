@@ -26,7 +26,3 @@ $$;
 
 revoke all on function public.get_payment_invoice(uuid) from public;
 grant execute on function public.get_payment_invoice(uuid) to anon, authenticated;
-<<<<<<< HEAD
-=======
-
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

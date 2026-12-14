@@ -37,16 +37,12 @@ export default function ProductForm({ product, onClose }) {
   const [cleanupPaths, setCleanupPaths] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-<<<<<<< HEAD
   const [categories, setCategories] = useState([]);
-=======
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
   const initialImagesRef = useRef([]);
   const currentImagesRef = useRef(images);
   currentImagesRef.current = images;
 
   useEffect(() => {
-<<<<<<< HEAD
     let alive = true;
     supabase.from('categories').select('name').eq('is_active', true).order('sort_order')
       .then(({ data }) => { if (alive) setCategories(data || []); });
@@ -54,8 +50,6 @@ export default function ProductForm({ product, onClose }) {
   }, []);
 
   useEffect(() => {
-=======
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
     let active = true;
     if (!product) {
       setImages([]);
@@ -313,15 +307,11 @@ export default function ProductForm({ product, onClose }) {
 
         <div className="grid grid-cols-2 gap-3">
           <input required type="number" min="0" step="0.01" placeholder="Price (Rs.)" value={f.price} onChange={set('price')} className={inputCls} />
-<<<<<<< HEAD
           <select aria-label="Category" value={f.category} onChange={set('category')} className={inputCls}>
             <option value="">Choose a collection</option>
             {!categories.some((category) => category.name === f.category) && f.category && <option value={f.category}>{f.category}</option>}
             {categories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}
           </select>
-=======
-          <input placeholder="Category" value={f.category} onChange={set('category')} className={inputCls} />
->>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
           {isEdit || savedId
             ? <input disabled value={`Stock: ${product?.stock_count ?? f.stock_count} (use Adjust in table)`} className={`${inputCls} opacity-60`} />
             : <input type="number" min="0" placeholder="Initial stock" value={f.stock_count} onChange={set('stock_count')} className={inputCls} />}
@@ -343,4 +333,3 @@ export default function ProductForm({ product, onClose }) {
     </div>
   );
 }
-
