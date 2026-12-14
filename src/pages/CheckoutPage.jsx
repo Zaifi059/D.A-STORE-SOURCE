@@ -27,6 +27,11 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [hasBankAccount, setHasBankAccount] = useState(false);
   const [bankLoading, setBankLoading] = useState(true);
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoError, setPromoError] = useState('');
+  const [promoNotice, setPromoNotice] = useState('');
+  const [promoLoading, setPromoLoading] = useState(false);
 
   useEffect(() => {
     if (!user) { setBankLoading(false); return undefined; }
@@ -43,6 +48,38 @@ export default function CheckoutPage() {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const applyPromo = async () => {
+    const code = promoCode.trim().toUpperCase();
+    if (!code) { setPromoError('Enter a promo code first.'); return; }
+    setPromoLoading(true); setPromoError(''); setPromoNotice('');
+    try {
+      const { data, error: queryError } = await supabase
+        .from('promotions')
+        .select('id, name, code, discount_type, discount_value, starts_at, ends_at')
+        .ilike('code', code)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (queryError) { setPromoError('Could not check this code. Please try again.'); return; }
+      if (!data || data.code?.trim().toUpperCase() !== code) { setPromoError('That promo code is invalid, inactive or expired.'); return; }
+      setAppliedPromo(data);
+      setPromoCode(data.code);
+      setPromoNotice(`${data.code} applied to this order.`);
+    } catch {
+      setPromoError('Could not check this code. Please try again.');
+    } finally {
+      setPromoLoading(false);
+    }
+  };
+
+  const removePromo = () => { setAppliedPromo(null); setPromoCode(''); setPromoError(''); setPromoNotice(''); };
+  const promoDiscount = appliedPromo
+    ? appliedPromo.discount_type === 'percent'
+      ? Math.min(subtotal, Math.round((subtotal * Number(appliedPromo.discount_value) + Number.EPSILON) * 100) / 100)
+      : Math.min(subtotal, Number(appliedPromo.discount_value))
+    : 0;
+  const totalDue = Math.max(0, subtotal - promoDiscount);
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -53,9 +90,10 @@ export default function CheckoutPage() {
         address: form.address.trim(), city: form.city.trim(), notes: form.notes.trim(),
       };
       const orderItems = items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, quantity: i.quantity }));
+      const checkoutArgs = { p_channel: 'online', p_payment_method: form.payment, p_customer_info: customerInfo, p_items: orderItems };
       const { data, error: rpcError } = user
-        ? await supabase.rpc('process_order', { p_channel: 'online', p_payment_method: form.payment, p_customer_info: customerInfo, p_items: orderItems })
-        : await supabase.rpc('place_guest_order', { p_customer_info: customerInfo, p_items: orderItems });
+        ? await supabase.rpc('process_order', appliedPromo ? { ...checkoutArgs, p_promo_code: appliedPromo.code } : checkoutArgs)
+        : await supabase.rpc('place_guest_order', appliedPromo ? { p_customer_info: customerInfo, p_items: orderItems, p_promo_code: appliedPromo.code } : { p_customer_info: customerInfo, p_items: orderItems });
       if (rpcError) throw rpcError;
       clear();
       navigate(`/pay/${data.payment_token}`);
@@ -89,9 +127,10 @@ export default function CheckoutPage() {
           </li>
         ))}
       </ul>
+      {appliedPromo && <div className="flex justify-between gap-3 text-sm text-emerald-300"><span>Promo code · {appliedPromo.code}</span><span>-{formatPKR(promoDiscount)}</span></div>}
       <div className="flex justify-between border-t border-white/10 pt-4 font-semibold">
         <span>Total</span>
-        <span className="font-display text-lg text-lime-400">{formatPKR(subtotal)}</span>
+        <span className="font-display text-lg text-lime-400">{formatPKR(totalDue)}</span>
       </div>
       <p className="text-xs text-soft/40">Final prices and stock are confirmed by the store when you place the order.</p>
     </div>
@@ -134,6 +173,17 @@ export default function CheckoutPage() {
             </div>
           </fieldset>
 
+          <section aria-label="Promo code" className="rounded-2xl border border-[#C9A227]/20 bg-black/20 p-4">
+            <label htmlFor="checkout-promo" className="block text-sm font-semibold">Have a promo code?</label>
+            <p className="mt-1 text-xs text-white/50">Apply your code to the order total before checkout.</p>
+            <div className="mt-3 flex gap-2">
+              <input id="checkout-promo" maxLength={32} autoCapitalize="characters" autoComplete="off" value={promoCode} disabled={Boolean(appliedPromo)} onChange={(event) => { setPromoCode(event.target.value); setPromoError(''); setPromoNotice(''); }} placeholder="Enter code" className={`${inputCls} min-w-0 flex-1 uppercase`} />
+              <button type="button" disabled={promoLoading} onClick={appliedPromo ? removePromo : applyPromo} className="min-w-24 rounded-xl border border-[#C9A227]/50 px-4 py-2 text-sm font-semibold text-[#F3D77A] transition hover:bg-[#C9A227]/10 disabled:opacity-50">{promoLoading ? 'Checking…' : appliedPromo ? 'Remove' : 'Apply'}</button>
+            </div>
+            {promoNotice && <p role="status" className="mt-2 text-xs text-emerald-300">{promoNotice}</p>}
+            {promoError && <p role="alert" className="mt-2 text-xs text-red-300">{promoError}</p>}
+          </section>
+
           <fieldset className="space-y-3">
             <legend className={labelCls}>Payment method</legend>
             {PAYMENT_OPTIONS.filter((p) => user || p.value === 'cash').map((p) => (
@@ -155,7 +205,7 @@ export default function CheckoutPage() {
           {error && <p role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
 
           <button type="submit" disabled={busy || (form.payment === 'bank_transfer' && (!hasBankAccount || bankLoading))} className={primaryBtnCls}>
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Place order · {formatPKR(subtotal)}
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Place order · {formatPKR(totalDue)}
           </button>
         </form>
         {!user && <p className="mt-5 flex items-center gap-2 text-xs text-soft/45"><UserRound size={14} /> Prefer an account? <Link to="/login?returnTo=%2Fcheckout" className="text-lime-300 underline underline-offset-2">Log in</Link></p>}

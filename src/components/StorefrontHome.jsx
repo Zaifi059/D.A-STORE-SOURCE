@@ -16,29 +16,23 @@ const BENEFITS = [
 
 function BrandHero() {
   return (
-    <section className="relative isolate min-h-[460px] overflow-hidden rounded-3xl border border-[#C9A227]/20 bg-[#11100D] shadow-float sm:min-h-[540px] lg:min-h-[610px]">
-      <img
-        src="/d-a-store-luxury-banner.jpeg"
-        alt="D.A Store — Clothing & Fashion, Dress Better • Live Stylish"
-        width="1536"
-        height="1024"
-        fetchpriority="high"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover object-center"
-      />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/30 to-black/10" />
-      <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/70 to-transparent" />
-      <div className="relative flex min-h-[460px] flex-col items-start justify-between p-6 sm:min-h-[540px] sm:p-10 lg:min-h-[610px] lg:p-14">
-        <div className="max-w-sm rounded-2xl border border-[#D5B54A]/25 bg-black/45 p-5 shadow-xl backdrop-blur-sm sm:p-7">
-          <p className="text-[10px] font-semibold uppercase tracking-[.3em] text-[#E6C75A]">A sharper kind of everyday</p>
-          <h1 className="mt-3 font-display text-4xl font-bold leading-[1.02] text-white sm:text-5xl">Dress Better.<br /><span className="gold-texture">Live Stylish.</span></h1>
-          <p className="mt-4 max-w-xs text-sm leading-6 text-white/75">Discover considered menswear, made for the moments that matter.</p>
-          <a href="#the-collection" className="mt-6 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D77A] via-[#C9A227] to-[#8A6A12] px-6 py-3 text-sm font-bold text-[#111] shadow-lg transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D77A]">
-            Shop Now <ArrowRight size={16} />
-          </a>
-        </div>
-        <p className="mt-10 text-[10px] font-semibold uppercase tracking-[.25em] text-white/75">D.A Store · Clothing &amp; Fashion</p>
-      </div>
+    <section aria-label="D.A Store banner" className="relative isolate overflow-hidden rounded-3xl border border-[#C9A227]/20 bg-[#11100D] shadow-float">
+      <a
+        href="#the-collection"
+        aria-label="Shop the D.A Store collection"
+        className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F3D77A]"
+      >
+        <img
+          src="/d-a-store-boutique-banner.jpeg"
+          alt="D.A Store clothing and fashion in a luxury boutique. Dress Better. Live Stylish."
+          width="1724"
+          height="576"
+          fetchpriority="high"
+          decoding="async"
+          className="block h-auto w-full transition duration-500 group-hover:brightness-105"
+        />
+        <span className="sr-only">Shop Now</span>
+      </a>
     </section>
   );
 }

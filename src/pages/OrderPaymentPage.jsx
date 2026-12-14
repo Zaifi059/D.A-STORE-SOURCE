@@ -44,30 +44,58 @@ export default function OrderPaymentPage() {
   if (!invoice) return <div className="mx-auto max-w-xl py-16 text-center"><p role="alert" className="text-red-300">{error}</p><Link to="/shop" className="mt-5 inline-flex rounded-full bg-lime-500 px-5 py-2 text-midnight">Back to store</Link></div>;
   const isBank = invoice.payment_method === 'bank_transfer';
   const selectedAccount = invoice.bank_accounts?.find((account) => account.id === selectedAccountId) || invoice.bank_accounts?.[0];
+  const paymentState = String(invoice.payment_status || 'pending').replaceAll('_', ' ');
+  const promoDiscount = Number(invoice.promo_discount || 0);
   return <div className="mx-auto max-w-3xl space-y-5 py-8">
     <div className="flex flex-wrap items-center gap-3"><Link to="/shop" className="inline-flex items-center gap-2 text-sm text-soft/60 hover:text-lime-300"><ArrowLeft size={16}/> Continue shopping</Link><button data-no-print onClick={() => window.print()} className="ml-auto inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm"><Printer size={15}/> Print invoice</button></div>
-    <section id="payment-invoice" className="grid gap-6 rounded-3xl border border-white/10 bg-teal-deep/40 p-5 sm:grid-cols-[minmax(0,1fr)_240px] sm:p-7">
-      <div className="space-y-5">
-        <div><p className="text-xs uppercase tracking-[.2em] text-lime-400">D.A STORE · INVOICE</p><h1 className="mt-2 font-display text-3xl font-bold">Order #{invoice.order_number}</h1><p className="mt-2 text-sm text-soft/60">{isBank ? 'Bank transfer' : 'Cash on delivery'}</p></div>
-        <div className="rounded-2xl border border-lime-400/20 bg-black/20 p-4"><p className="text-xs text-soft/50">Amount due</p><p className="mt-1 text-3xl font-semibold text-lime-300">{formatPKR(invoice.total_amount)}</p></div>
-        {invoice.items?.length > 0 && <div><h2 className="mb-2 text-sm font-semibold">Order summary</h2><ul className="space-y-2">{invoice.items.map((item, index) => <li key={`${item.name}-${index}`} className="flex justify-between gap-3 text-xs text-soft/65"><span>{item.quantity} × {item.name}{item.size && ` · ${item.size}${item.color ? ` / ${item.color}` : ''}`}</span><span className="shrink-0">{formatPKR(item.unit_price * item.quantity)}</span></li>)}</ul></div>}
-        {isBank && <div className="space-y-3"><h2 className="font-semibold">Pay by bank transfer</h2>{invoice.bank_accounts?.length ? <>
-            {invoice.bank_accounts.length > 1 && <label data-no-print className="block space-y-1 text-xs text-soft/60">Choose payment account<select value={selectedAccount?.id || ''} onChange={(event) => setSelectedAccountId(event.target.value)} className={input}>{invoice.bank_accounts.map((account, index) => <option key={account.id} value={account.id}>Payment account {index + 1}</option>)}</select></label>}
-            <p className="rounded-xl border border-white/10 p-3 text-xs leading-5 text-soft/60">Open the Raast or QR payment option in your bank app and scan this payment QR. It fills the IBAN and exact bill amount. Check the recipient name before paying, then submit your transfer reference and receipt below.</p>
-          </> : <p className="text-sm text-amber-300">No active bank account is configured. Contact the store before transferring.</p>}
-        </div>}
-        {!isBank && <p className="text-sm text-soft/60">Pay the courier when your order arrives.</p>}
-        <p className="text-xs text-soft/45">Payment state: <span className="capitalize">{invoice.payment_status.replaceAll('_',' ')}</span></p>
-      </div>
-      <div className="space-y-2 text-center">
-        {isBank ? <BankPaymentQr account={selectedAccount} amount={invoice.total_amount} /> : <>
-          <p className="text-sm font-semibold">Cash on delivery</p>
-          <div className="rounded-xl border border-white/10 bg-black/20 p-4 text-left text-xs leading-5 text-soft/60">
-            This order is payable to the courier on delivery. A bill link QR is not a bank payment QR, so it cannot be scanned in a banking app.
+    <section id="payment-invoice" className="invoice-sheet overflow-hidden rounded-3xl border border-white/10 bg-white text-[#17191D] shadow-2xl">
+      <header className="invoice-header flex items-center justify-between gap-5 bg-[#111318] px-5 py-6 text-white sm:px-8">
+        <div className="flex items-center gap-3">
+          <span className="invoice-monogram flex h-11 w-11 items-center justify-center rounded-xl bg-[#C9A227] text-sm font-black text-[#111318]">DA</span>
+          <div><p className="text-xl font-extrabold tracking-tight">D.A STORE</p><p className="mt-1 text-[9px] font-semibold tracking-[.2em] text-white/65">CLOTHING &amp; FASHION</p></div>
+        </div>
+        <div className="text-right"><p className="text-[10px] font-bold tracking-[.18em] text-white/65">CUSTOMER INVOICE</p><h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">ORDER #{invoice.order_number}</h1></div>
+      </header>
+
+      <div className="invoice-content space-y-5 p-5 sm:p-8">
+        <div className="invoice-meta grid grid-cols-1 overflow-hidden rounded-xl border border-[#E5E7EB] sm:grid-cols-3">
+          <div className="invoice-meta-cell px-4 py-3"><p className="invoice-label">Order number</p><p className="mt-1 text-sm font-bold">#{invoice.order_number}</p></div>
+          <div className="invoice-meta-cell border-t border-[#E5E7EB] px-4 py-3 sm:border-l sm:border-t-0"><p className="invoice-label">Payment method</p><p className="mt-1 text-sm font-bold">{isBank ? 'Bank transfer' : 'Cash on delivery'}</p></div>
+          <div className="invoice-meta-cell border-t border-[#E5E7EB] px-4 py-3 sm:border-l sm:border-t-0"><p className="invoice-label">Payment status</p><p className="invoice-status mt-1 inline-flex rounded-full px-3 py-1 text-[10px] font-bold capitalize">{paymentState}</p></div>
+        </div>
+
+        <section className="invoice-summary">
+          <h2 className="mb-2 text-sm font-bold">Order summary</h2>
+          <div className="invoice-items overflow-hidden rounded-xl border border-[#E5E7EB]">
+            <div className="invoice-item-grid invoice-item-head grid grid-cols-[minmax(0,1fr)_34px_78px_82px] gap-2 bg-[#F1F2F4] px-3 py-2.5 text-[9px] font-bold uppercase tracking-wide sm:grid-cols-[minmax(0,1fr)_48px_110px_110px] sm:px-4">
+              <span>Item</span><span className="text-right">Qty</span><span className="text-right">Unit price</span><span className="text-right">Total</span>
+            </div>
+            {invoice.items?.length > 0 ? invoice.items.map((item, index) => <div key={`${item.name}-${index}`} className="invoice-item-grid invoice-item-row grid grid-cols-[minmax(0,1fr)_34px_78px_82px] items-center gap-2 border-t border-[#E5E7EB] px-3 py-3 text-[10px] sm:grid-cols-[minmax(0,1fr)_48px_110px_110px] sm:px-4">
+              <div className="min-w-0"><p className="truncate font-bold">{item.name}</p>{(item.size || item.color) && <p className="mt-1 text-[9px] text-[#737780]">{[item.size, item.color].filter(Boolean).join(' / ')}</p>}</div>
+              <span className="text-right">{item.quantity}</span><span className="text-right">{formatPKR(item.unit_price)}</span><span className="text-right font-bold">{formatPKR(item.unit_price * item.quantity)}</span>
+            </div>) : <p className="px-4 py-5 text-xs text-[#737780]">No order items found.</p>}
           </div>
-          <p className="text-[11px] text-soft/50">To pay by bank app with the amount and account filled in, choose Bank Transfer at checkout.</p>
-          <Link className="text-xs text-lime-300 underline underline-offset-2" to={invoicePath}>Open this invoice</Link>
-        </>}
+        </section>
+
+        <div className="invoice-total flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E8D9A8] bg-[#F8F2DE] px-4 py-3.5">
+          <div><p className="text-[10px] font-bold uppercase tracking-wide text-[#6B5720]">Exact amount to pay</p>{promoDiscount > 0 && <p className="mt-1 text-[10px] font-medium text-[#18794E]">Promo {invoice.promo_code} saved {formatPKR(promoDiscount)}</p>}</div>
+          <p className="text-2xl font-extrabold text-[#111318]">{formatPKR(invoice.total_amount)}</p>
+        </div>
+
+        {isBank ? <section className="invoice-payment-section grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <div className="invoice-instructions rounded-xl border border-[#E5E7EB] p-4">
+            <h2 className="text-sm font-bold">Complete your bank transfer</h2>
+            {invoice.bank_accounts?.length > 1 && <label data-no-print className="mt-3 block space-y-1 text-xs text-[#626773]">Choose payment account<select value={selectedAccount?.id || ''} onChange={(event) => setSelectedAccountId(event.target.value)} className="w-full rounded-lg border border-[#D7D9DE] bg-white px-3 py-2 text-sm text-[#17191D] outline-none focus:border-[#C9A227]">{invoice.bank_accounts.map((account, index) => <option key={account.id} value={account.id}>Payment account {index + 1}</option>)}</select></label>}
+            {invoice.bank_accounts?.length ? <>
+              <ol className="mt-3 space-y-2 text-[11px] leading-5 text-[#444852]"><li>1. Open Raast or QR payment in your bank app.</li><li>2. Scan the QR and confirm the recipient name.</li><li>3. Pay the exact amount shown on this invoice.</li></ol>
+              <p className="invoice-instruction-note mt-4 border-t border-[#E5E7EB] pt-3 text-[10px] leading-4 text-[#737780]">After paying, submit your transfer reference and receipt in your order page for manual verification.</p>
+            </> : <p className="mt-3 text-xs font-medium text-amber-700">No active bank account is configured. Contact the store before transferring.</p>}
+          </div>
+          <div className="invoice-payment-qr rounded-xl border border-[#E5E7EB] bg-[#F7F7F5] p-3 text-center"><BankPaymentQr compact account={selectedAccount} amount={invoice.total_amount} /></div>
+        </section> : <section className="invoice-cod-note rounded-xl border border-[#E5E7EB] bg-[#F7F7F5] p-4"><h2 className="text-sm font-bold">Cash on delivery</h2><p className="mt-1 text-xs leading-5 text-[#555A64]">Pay the courier when your order arrives. This payment is collected on delivery.</p></section>}
+
+        <footer className="invoice-footer flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E7EB] pt-3 text-[9px] text-[#737780]"><span>D.A STORE | CLOTHING &amp; FASHION</span><span className="capitalize">Payment state: {paymentState}</span></footer>
+        <p className="text-center text-[9px] text-[#9AA0A8]">Thank you for shopping with D.A STORE.</p>
       </div>
     </section>
     {isBank && invoice.payment_status !== 'confirmed' && invoice.payment_status !== 'proof_submitted' && <section data-no-print className="rounded-3xl border border-white/10 bg-teal-deep/30 p-5 sm:p-7">

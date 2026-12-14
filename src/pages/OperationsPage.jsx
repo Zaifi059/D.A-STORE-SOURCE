@@ -50,7 +50,7 @@ function EntityManager({ section, isAdmin }) {
     const values = { ...form };
     if (section === 'promotions') {
       for (const key of ['starts_at','ends_at']) values[key] = values[key] ? new Date(values[key]).toISOString() : null;
-      values.code = values.code?.trim() || null;
+      values.code = values.code?.trim().toUpperCase() || null;
       values.discount_value = Number(values.discount_value);
     }
     const request = form.id

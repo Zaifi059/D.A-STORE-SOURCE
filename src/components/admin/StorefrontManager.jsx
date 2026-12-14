@@ -1,11 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Check, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 const emptyCategory = { id: '', name: '', image_url: '', sort_order: 0, is_active: true };
 const emptyOffer = { id: '', title: 'December Deal', subtitle: 'Year ending so get 20% off', discount_percent: 20, ends_at: '2026-12-31T23:59', is_active: true };
 const emptyHero = { id: '', title: '', subtitle: '', image_url: '', link: '/shop', sort_order: 0, is_active: true };
+const emptyTicker = { id: '', message: '', sort_order: 0, is_active: true };
 const input = 'w-full rounded-lg border border-[#3A3427] bg-[#10100E] px-3 py-2 text-sm text-white outline-none focus:border-[#C9A227]';
+const tickerMigrationMessage = 'Scrolling offers are not set up on this database yet. Apply supabase/migrations/20261215100000_storefront_ticker_and_checkout_promotions.sql, then refresh this page.';
+
+function adminErrorMessage(error, table) {
+  const missingTickerTable = table === 'promo_ticker_items' && (
+    error?.code === 'PGRST205' || error?.code === '42P01' ||
+    /could not find the table .*promo_ticker_items.*schema cache/i.test(error?.message || '')
+  );
+  return missingTickerTable ? tickerMigrationMessage : (error?.message || 'The change could not be saved. Please try again.');
+}
 
 function slugify(value) {
   return value.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -23,9 +33,11 @@ export default function StorefrontManager() {
   const [categories, setCategories] = useState([]);
   const [offers, setOffers] = useState([]);
   const [heroOffers, setHeroOffers] = useState([]);
+  const [tickerItems, setTickerItems] = useState([]);
   const [category, setCategory] = useState(emptyCategory);
   const [offer, setOffer] = useState(emptyOffer);
   const [hero, setHero] = useState(emptyHero);
+  const [ticker, setTicker] = useState(emptyTicker);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -44,7 +56,22 @@ export default function StorefrontManager() {
     setHeroOffers(results[2].data || []);
   };
 
+  const loadTicker = useCallback(async () => {
+    const { data, error: queryError } = await supabase
+      .from('promo_ticker_items')
+      .select('*')
+      .order('sort_order')
+      .order('created_at', { ascending: false });
+    if (queryError) {
+      setTickerItems([]);
+      setError(adminErrorMessage(queryError, 'promo_ticker_items'));
+    } else setTickerItems(data || []);
+  }, []);
+
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (section === 'ticker') { setError(''); setNotice(''); loadTicker(); }
+  }, [section, loadTicker]);
 
   const saveCategory = async (event) => {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -77,6 +104,18 @@ export default function StorefrontManager() {
     else { setNotice(hero.id ? 'Hero offer updated.' : 'Hero offer added.'); setHero(emptyHero); await load(); }
   };
 
+  const saveTicker = async (event) => {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    const payload = { message: ticker.message.trim(), sort_order: Number(ticker.sort_order) || 0, is_active: ticker.is_active };
+    const request = ticker.id
+      ? supabase.from('promo_ticker_items').update(payload).eq('id', ticker.id)
+      : supabase.from('promo_ticker_items').insert(payload);
+    const { error: saveError } = await request;
+    setBusy(false);
+    if (saveError) setError(adminErrorMessage(saveError, 'promo_ticker_items'));
+    else { setNotice(ticker.id ? 'Scrolling offer updated.' : 'Scrolling offer added.'); setTicker(emptyTicker); await loadTicker(); }
+  };
+
   const toggle = async (table, row) => {
     setError(''); setNotice('');
     if (table === 'offers' && !row.is_active) {
@@ -84,18 +123,18 @@ export default function StorefrontManager() {
       if (deactivateError) { setError(deactivateError.message); return; }
     }
     const { error: updateError } = await supabase.from(table).update({ is_active: !row.is_active }).eq('id', row.id);
-    if (updateError) setError(updateError.message); else { setNotice('Status updated.'); await load(); }
+    if (updateError) setError(adminErrorMessage(updateError, table)); else { setNotice('Status updated.'); if (table === 'promo_ticker_items') await loadTicker(); else await load(); }
   };
 
   const remove = async (table, row) => {
-    if (!window.confirm(`Delete “${row.name || row.title}”?`)) return;
+    if (!window.confirm(`Delete “${row.name || row.title || row.message}”?`)) return;
     const { error: deleteError } = await supabase.from(table).delete().eq('id', row.id);
-    if (deleteError) setError(deleteError.message); else { setNotice('Deleted.'); await load(); }
+    if (deleteError) setError(adminErrorMessage(deleteError, table)); else { setNotice('Deleted.'); if (table === 'promo_ticker_items') await loadTicker(); else await load(); }
   };
 
-  const tabs = [['deal', 'Deal timer'], ['hero', 'Hero offers'], ['categories', 'Collections']];
+  const tabs = [['deal', 'Deal timer'], ['ticker', 'Scrolling offers'], ['hero', 'Hero offers'], ['categories', 'Collections']];
   return <section className="space-y-5">
-    <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#D9B947]">Storefront</p><h2 className="mt-1 text-xl font-semibold">Campaigns &amp; collections</h2><p className="mt-1 text-xs text-white/55">Manage the live timer, homepage offer cards and shopping categories.</p></div>
+    <div><p className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#D9B947]">Storefront</p><h2 className="mt-1 text-xl font-semibold">Campaigns &amp; collections</h2><p className="mt-1 text-xs text-white/55">Manage the live timer, scrolling offers, homepage cards and shopping categories.</p></div>
     <div className="flex flex-wrap border-b border-[#3A3427]">{tabs.map(([key, label]) => <button key={key} onClick={() => setSection(key)} className={`border-b-2 px-4 py-2 text-sm font-semibold ${section === key ? 'border-[#C9A227] text-[#E6C75A]' : 'border-transparent text-white/55 hover:text-white'}`}>{label}</button>)}</div>
     {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-[#C9A227]/25 bg-[#C9A227]/5 p-3 text-sm text-[#E6C75A]">{notice}</p>}
@@ -110,6 +149,16 @@ export default function StorefrontManager() {
         <div className="flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#F3D77A] via-[#C9A227] to-[#8A6A12] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Save deal</button><button type="button" onClick={() => setOffer(emptyOffer)} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-white/65">New</button></div>
       </form>
       <div className="space-y-2">{offers.map((row) => <article key={row.id} className="flex items-center gap-3 rounded-xl border border-[#3A3427] bg-[#111] p-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.title} <span className="text-[#E6C75A]">{row.discount_percent}% off</span></p><p className="text-xs text-white/45">Ends {new Date(row.ends_at).toLocaleString()} · {row.is_active ? 'Active' : 'Inactive'}</p></div><button onClick={() => setOffer({ ...row, ends_at: localDateTime(row.ends_at) })} aria-label={`Edit ${row.title}`} className="rounded-lg border border-white/10 p-2 hover:border-[#C9A227]"><Pencil size={14} /></button><button onClick={() => toggle('offers', row)} className="rounded-lg border border-white/10 px-2 py-1.5 text-xs hover:border-[#C9A227]">{row.is_active ? 'Pause' : 'Activate'}</button><button onClick={() => remove('offers', row)} aria-label={`Delete ${row.title}`} className="rounded-lg border border-white/10 p-2 text-red-300"><Trash2 size={14} /></button></article>)}{!offers.length && <p className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-white/45">No deal saved yet.</p>}</div>
+    </div>}
+
+    {section === 'ticker' && <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,.9fr)]">
+      <form onSubmit={saveTicker} className="space-y-3 rounded-xl border border-[#3A3427] bg-[#111] p-4 sm:p-5">
+        <div><h3 className="font-semibold">{ticker.id ? 'Edit scrolling offer' : 'Add a scrolling offer'}</h3><p className="mt-1 text-xs leading-5 text-white/55">Add short customer announcements such as “50% OFF” or “Buy 2, Get 1 Free”.</p></div>
+        <label className="block space-y-1 text-xs text-white/55">Announcement<input required maxLength={120} className={input} value={ticker.message} onChange={(event) => setTicker({ ...ticker, message: event.target.value })} placeholder="50% OFF selected styles" aria-label="Announcement text" /></label>
+        <div className="grid grid-cols-2 gap-3"><label className="space-y-1 text-xs text-white/55">Display order<input type="number" min="0" className={input} value={ticker.sort_order} onChange={(event) => setTicker({ ...ticker, sort_order: event.target.value })} /></label><label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={ticker.is_active} onChange={(event) => setTicker({ ...ticker, is_active: event.target.checked })} className="accent-[#C9A227]" />Active</label></div>
+        <div className="flex gap-2"><button disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#F3D77A] via-[#C9A227] to-[#8A6A12] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Save announcement</button><button type="button" onClick={() => setTicker(emptyTicker)} className="rounded-lg border border-white/10 px-4 py-2 text-sm text-white/65">New</button></div>
+      </form>
+      <div className="space-y-2">{tickerItems.map((row) => <article key={row.id} className="flex items-center gap-3 rounded-xl border border-[#3A3427] bg-[#111] p-3"><div className="min-w-0 flex-1"><p className="font-display text-sm font-semibold text-[#F3D77A]">{row.message}</p><p className="mt-1 text-xs text-white/45">Order {row.sort_order} · {row.is_active ? 'Active' : 'Paused'}</p></div><button onClick={() => setTicker(row)} aria-label={`Edit ${row.message}`} className="rounded-lg border border-white/10 p-2 hover:border-[#C9A227]"><Pencil size={14} /></button><button onClick={() => toggle('promo_ticker_items', row)} className="rounded-lg border border-white/10 px-2 py-1.5 text-xs hover:border-[#C9A227]">{row.is_active ? 'Pause' : 'Activate'}</button><button onClick={() => remove('promo_ticker_items', row)} aria-label={`Delete ${row.message}`} className="rounded-lg border border-white/10 p-2 text-red-300"><Trash2 size={14} /></button></article>)}{!tickerItems.length && <p className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-white/45">No scrolling offers saved yet.</p>}</div>
     </div>}
 
     {section === 'hero' && <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,.9fr)]">

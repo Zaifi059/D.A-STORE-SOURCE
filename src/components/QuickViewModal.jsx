@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Minus, Plus, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
@@ -13,12 +13,19 @@ import ProductImage from './ProductImage';
 
 /** Lightweight product preview over the shop. Uses the same cart logic as the product page. */
 export default function QuickViewModal({ product, onClose }) {
-  const { addItem } = useCart();
+  const { addItem, closeCart } = useCart();
+  const navigate = useNavigate();
   const { discountPercent } = useOffer();
   const [qty, setQty] = useState(1);
   const soldOut = product.stock_count <= 0;
   const safeQty = Math.min(qty, Math.max(product.stock_count, 1));
   const pricing = campaignPricing(product, null, discountPercent);
+  const buyNow = () => {
+    addItem(product, safeQty);
+    closeCart();
+    onClose();
+    navigate('/checkout');
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -91,7 +98,10 @@ export default function QuickViewModal({ product, onClose }) {
             {hasVariants(product) ? (
               <p className="text-center text-sm text-soft/60">Choose a size and color on the product page.</p>
             ) : (
-              <AddToCartButton disabled={soldOut} onAdd={() => addItem(product, safeQty)} className="w-full" />
+              <div className="grid grid-cols-2 gap-2">
+                <AddToCartButton disabled={soldOut} onAdd={() => addItem(product, safeQty)} className="w-full text-xs" />
+                <button type="button" disabled={soldOut} onClick={buyNow} className="rounded-full border border-[#C9A227]/60 px-3 py-3.5 text-xs font-semibold text-[#E6C75A] transition hover:bg-[#C9A227]/10 disabled:cursor-not-allowed disabled:opacity-40">Buy Now</button>
+              </div>
             )}
             <Link to={`/product/${product.id}`} onClick={onClose} className="text-center text-sm text-soft/60 underline-offset-4 hover:text-lime-400 hover:underline">
               View full details

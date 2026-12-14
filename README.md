@@ -39,7 +39,7 @@ A modern fashion-commerce experience with an online storefront, point-of-sale wo
 <td width="50%" valign="top">
 
 ### 🛍️ Customer experience
-Explore a fashion storefront designed around product discovery and a smooth shopping journey.
+Explore the boutique-inspired D.A STORE homepage, browse products, apply a promo code at checkout, and choose **Buy Now** or **Add to Cart**.
 
 </td>
 <td width="50%" valign="top">
@@ -70,6 +70,10 @@ Install the storefront on a phone or contact the store through its admin-configu
 | Experience | What it brings |
 |:--|:--|
 | **Fashion storefront** | A dedicated online shopping experience for clothing and fashion |
+| **Storefront campaigns** | Admin-managed deal timer, homepage offers and collections, plus a dismissible deal banner |
+| **Scrolling announcements** | A readable, moving offer ticker that admins can add to, edit, pause, reorder and remove |
+| **Checkout promo codes** | Percentage or fixed-value codes created in Operations and applied to eligible online orders |
+| **Flexible shopping actions** | Buy Now and Add to Cart actions on product pages and supported quick views |
 | **Point of Sale** | A browser-based POS workspace for retail operations |
 | **Admin dashboard** | Administrative tools for managing the store |
 | **Live inventory** | Real-time inventory functionality powered by the backend |
@@ -422,15 +426,22 @@ This project is distributed under the **MIT License**. See the [`LICENSE`](LICEN
 
 ---
 
-## 🏷️ Storefront campaign setup
+## 🏷️ Storefront campaigns, offers and checkout
 
-The storefront now uses the supplied D.A Store luxury banner, a black-and-gold theme, an Asia/Karachi countdown, campaign pricing, editable homepage offers and collections, guest cash-on-delivery checkout, and a full cart page. Admins manage the timer and homepage offers under **Admin → Storefront offers**.
+The storefront uses the D.A STORE boutique banner and a black-and-gold theme. Customers can dismiss the limited-time deal banner for their current session, browse the scrolling announcement ticker, shop homepage offers and collections, and choose **Buy Now** or **Add to Cart**. Product checkout supports guest cash-on-delivery and signed-in customer orders.
+
+Admins manage the countdown deal, scrolling offer messages, homepage offer cards and collections in **Admin → Storefront**. Add short ticker messages such as “50% off” or “Buy 2, Get 1 Free”; the ticker displays the message text and does not itself calculate a discount. Create redeemable coupon codes in **Admin → Operations → Promotions**. Promotions support percentage or fixed discounts, an active toggle and start/end dates; customers enter the code in checkout to see the discount.
 
 ### Apply the database updates
 
-For a fresh Supabase project, run [`supabase/schema.sql`](supabase/schema.sql) once in the Supabase SQL Editor. It bundles the ordered migrations and includes the storefront campaign tables, collection seeds, sample catalog, newsletter signup, guest order RPC, and storage policies. For the connected project, apply only `supabase/migrations/20261214130000_storefront_campaigns_and_guest_checkout.sql` after the existing migrations have been applied. Keep the versioned migrations as the source of truth for future changes.
+For a fresh Supabase project, run [`supabase/schema.sql`](supabase/schema.sql) once in the Supabase SQL Editor. It bundles the ordered migrations and includes the storefront campaign tables, scrolling-offer table, promo-code order handling, collection seeds, sample catalog, newsletter signup, guest order RPC, and storage policies. For an existing project that already has the previous migrations, apply these in order after its current schema:
 
-The campaign banner and hero offer cards use Supabase Realtime. Public users can read offers and active collections; only admins can edit them. Online checkout applies the live offer again inside the stock-locked order transaction. Guest checkout is cash on delivery; bank transfer remains available to signed-in customers.
+1. [`supabase/migrations/20261214130000_storefront_campaigns_and_guest_checkout.sql`](supabase/migrations/20261214130000_storefront_campaigns_and_guest_checkout.sql)
+2. [`supabase/migrations/20261215100000_storefront_ticker_and_checkout_promotions.sql`](supabase/migrations/20261215100000_storefront_ticker_and_checkout_promotions.sql)
+
+The latest migration is required for admin-managed scrolling offers and for promo codes to be recorded and validated by the database when an order is placed. The checkout preview can calculate a displayed discount from the Promotions table, but production redemption requires this migration to be applied. Keep the versioned migrations as the source of truth for future changes.
+
+The deal banner, ticker and hero offer cards use Supabase data and live updates. Public users can read active offers and collections; only admins can edit them. Online checkout applies the active sitewide deal and validates any coupon in the stock-locked order transaction. Guest checkout is cash on delivery; bank transfer remains available to signed-in customers. Coupon savings are stored on the order and shown on its invoice.
 
 ### Authentication and first admin
 
