@@ -20,3 +20,7 @@ revoke all on function public.reverse_payment(uuid, text) from public, anon;
 grant execute on function public.reverse_payment(uuid, text) to authenticated;
 revoke all on function public._apply_payment(uuid, numeric, text, text, text, uuid, uuid) from public, anon, authenticated;
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

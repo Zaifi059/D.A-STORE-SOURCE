@@ -224,3 +224,7 @@ using(is_active and starts_at<=now() and (ends_at is null or ends_at>now()));
 create policy "promotions: staff read" on public.promotions for select to authenticated using(public.get_my_role() in ('cashier','admin'));
 create policy "promotions: admin manage" on public.promotions for all to authenticated using(public.get_my_role()='admin') with check(public.get_my_role()='admin');
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

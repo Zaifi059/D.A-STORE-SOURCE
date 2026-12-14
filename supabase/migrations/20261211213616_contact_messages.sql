@@ -17,3 +17,4 @@ create policy "Anyone can submit a contact message"
   for insert
   to anon, authenticated
   with check (true);
+

@@ -108,3 +108,7 @@ end;
 $$;
 revoke all on function public.submit_payment_proof(uuid,text,text) from public, anon;
 grant execute on function public.submit_payment_proof(uuid,text,text) to authenticated;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

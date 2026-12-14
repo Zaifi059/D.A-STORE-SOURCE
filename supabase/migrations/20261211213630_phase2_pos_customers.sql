@@ -130,3 +130,4 @@ begin
 end $$;
 
 revoke execute on function public.create_pos_sale(jsonb, uuid, numeric, text, numeric) from anon;
+

@@ -47,3 +47,7 @@ from public.products p
 where p.image_url is not null
   and btrim(p.image_url) <> ''
 on conflict (product_id, position) do nothing;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

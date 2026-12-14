@@ -1,7 +1,11 @@
 import { supabase } from './supabase';
 
 export const BUCKETS = {
+<<<<<<< HEAD
   PRODUCTS: 'product-images', // public, admin write
+=======
+  PRODUCTS: 'products',      // public
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 };
 
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
@@ -9,10 +13,16 @@ const MAX_COMPRESSED_BYTES = 300 * 1024;
 
 export function productImagePathFromUrl(url) {
   if (!url) return null;
+<<<<<<< HEAD
   const markers = ['/object/public/products/', '/object/public/product-images/'];
   const marker = markers.find((item) => url.includes(item));
   if (!marker) return null;
   const markerIndex = url.indexOf(marker);
+=======
+  const marker = '/object/public/products/';
+  const markerIndex = url.indexOf(marker);
+  if (markerIndex < 0) return null;
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
   return decodeURIComponent(url.slice(markerIndex + marker.length).split('?')[0]) || null;
 }
 
@@ -96,7 +106,13 @@ export async function deleteProductImage(path) {
 export async function deleteProductImages(paths = []) {
   const uniquePaths = [...new Set(paths.filter(Boolean))];
   if (!uniquePaths.length) return;
+<<<<<<< HEAD
   const results = await Promise.all(['product-images', 'products'].map((bucket) => supabase.storage.from(bucket).remove(uniquePaths)));
   const failed = results.find((result) => result.error);
   if (failed?.error) throw failed.error;
+=======
+  const { error } = await supabase.storage.from(BUCKETS.PRODUCTS).remove(uniquePaths);
+  if (error) throw error;
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 }
+

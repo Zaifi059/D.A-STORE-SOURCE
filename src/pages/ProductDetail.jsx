@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+<<<<<<< HEAD
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, Loader2, Minus, Plus, X } from 'lucide-react';
+=======
+import { Link, useParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, Loader2, Minus, Plus, Shirt } from 'lucide-react';
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 import { useProduct } from '../hooks/useProducts';
 import { useCart } from '../context/CartContext';
 import { formatPKR } from '../lib/format';
@@ -17,6 +23,7 @@ import StockBadge from '../components/StockBadge';
 import AddToCartButton from '../components/AddToCartButton';
 import WishlistButton from '../components/WishlistButton';
 import VariantPicker from '../components/VariantPicker';
+<<<<<<< HEAD
 import ProductImage from '../components/ProductImage';
 import { useOffer } from '../context/OfferContext';
 
@@ -25,12 +32,21 @@ export default function ProductDetail() {
   const { addItem, closeCart } = useCart();
   const navigate = useNavigate();
   const { discountPercent } = useOffer();
+=======
+
+export default function ProductDetail() {
+  const { id } = useParams();
+  const { addItem } = useCart();
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
   const { product, loading, error } = useProduct(id);
   const [selection, setSelection] = useState({ size: null, color: null });
   const [qty, setQty] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+<<<<<<< HEAD
   const [zoomed, setZoomed] = useState(false);
   const [failedImageUrls, setFailedImageUrls] = useState(() => new Set());
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 
   const images = useMemo(() => {
     if (product?.product_images?.length) {
@@ -49,6 +65,7 @@ export default function ProductDetail() {
     setSelection({ size: first?.size ?? null, color: first?.color ?? null });
   }, [product, variantsExist]);
 
+<<<<<<< HEAD
   useEffect(() => {
     setSelectedImageIndex(0);
     setFailedImageUrls(new Set());
@@ -59,6 +76,9 @@ export default function ProductDetail() {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [zoomed]);
+=======
+  useEffect(() => setSelectedImageIndex(0), [id]);
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 
   if (loading) return <div className="flex justify-center py-24"><Loader2 className="h-8 w-8 animate-spin text-lime-500" /></div>;
   if (error || !product) {
@@ -102,6 +122,7 @@ export default function ProductDetail() {
           className="relative md:col-span-6"
         >
           <div className="aspect-[3/4] overflow-hidden rounded-3xl border border-white/10 bg-teal/25 shadow-float">
+<<<<<<< HEAD
             <ProductImage
               src={images[selectedImageIndex]?.image_url}
               alt={`${product.name} image ${selectedImageIndex + 1}`}
@@ -113,6 +134,14 @@ export default function ProductDetail() {
             />
           </div>
           {images[selectedImageIndex]?.image_url && !failedImageUrls.has(images[selectedImageIndex].image_url) && <button type="button" onClick={() => setZoomed(true)} className="absolute bottom-4 left-4 rounded-full border border-white/20 bg-black/70 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:border-[#C9A227] hover:text-[#E6C75A]">Zoom image</button>}
+=======
+            {images[selectedImageIndex]?.image_url ? (
+              <img src={images[selectedImageIndex].image_url} alt={`${product.name} image ${selectedImageIndex + 1}`} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full items-center justify-center"><Shirt className="h-20 w-20 text-soft/20" /></div>
+            )}
+          </div>
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
           {images.length > 1 && (
             <div className="mt-3 grid grid-cols-3 gap-3" aria-label="Product images">
               {images.map((image, index) => (
@@ -124,7 +153,11 @@ export default function ProductDetail() {
                   aria-pressed={selectedImageIndex === index}
                   className={`aspect-square overflow-hidden rounded-xl border transition ${selectedImageIndex === index ? 'border-lime-400' : 'border-white/10 hover:border-white/40'}`}
                 >
+<<<<<<< HEAD
                   <ProductImage src={image.image_url} alt="" className="h-full w-full object-cover" />
+=======
+                  <img src={image.image_url} alt="" className="h-full w-full object-cover" />
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
                 </button>
               ))}
             </div>
@@ -182,7 +215,10 @@ export default function ProductDetail() {
               soldOutLabel="Out of Stock"
               className="flex-1 py-4"
             />
+<<<<<<< HEAD
             <button type="button" disabled={soldOut || (variantsExist && !variant)} onClick={buyNow} className="flex-1 rounded-full border border-[#C9A227]/60 px-6 py-3.5 text-sm font-semibold text-[#E6C75A] transition hover:bg-[#C9A227]/10 disabled:cursor-not-allowed disabled:opacity-40">Buy Now</button>
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
           </div>
         </motion.div>
       </div>
@@ -191,3 +227,4 @@ export default function ProductDetail() {
     </div>
   );
 }
+

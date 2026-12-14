@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+<<<<<<< HEAD
 import { ArrowLeft, CheckCircle2, Loader2, MessageCircle, Printer, Upload } from 'lucide-react';
+=======
+import { ArrowLeft, CheckCircle2, Loader2, Printer, Upload } from 'lucide-react';
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 import BankPaymentQr from '../components/payments/BankPaymentQr';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
@@ -44,15 +48,21 @@ export default function OrderPaymentPage() {
   if (!invoice) return <div className="mx-auto max-w-xl py-16 text-center"><p role="alert" className="text-red-300">{error}</p><Link to="/shop" className="mt-5 inline-flex rounded-full bg-lime-500 px-5 py-2 text-midnight">Back to store</Link></div>;
   const isBank = invoice.payment_method === 'bank_transfer';
   const selectedAccount = invoice.bank_accounts?.find((account) => account.id === selectedAccountId) || invoice.bank_accounts?.[0];
+<<<<<<< HEAD
   const orderLines = (invoice.items || []).map((item) => `${item.quantity} × ${item.name}${item.size ? ` (${item.size}${item.color ? `, ${item.color}` : ''})` : ''} — ${formatPKR(item.unit_price * item.quantity)}`);
   const confirmMessage = encodeURIComponent(`Hello D.A Store, please confirm my order #${invoice.order_number}.\n${orderLines.join('\n')}\nTotal: ${formatPKR(invoice.total_amount)}`);
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
   return <div className="mx-auto max-w-3xl space-y-5 py-8">
     <div className="flex flex-wrap items-center gap-3"><Link to="/shop" className="inline-flex items-center gap-2 text-sm text-soft/60 hover:text-lime-300"><ArrowLeft size={16}/> Continue shopping</Link><button data-no-print onClick={() => window.print()} className="ml-auto inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-sm"><Printer size={15}/> Print invoice</button></div>
     <section id="payment-invoice" className="grid gap-6 rounded-3xl border border-white/10 bg-teal-deep/40 p-5 sm:grid-cols-[minmax(0,1fr)_240px] sm:p-7">
       <div className="space-y-5">
         <div><p className="text-xs uppercase tracking-[.2em] text-lime-400">D.A STORE · INVOICE</p><h1 className="mt-2 font-display text-3xl font-bold">Order #{invoice.order_number}</h1><p className="mt-2 text-sm text-soft/60">{isBank ? 'Bank transfer' : 'Cash on delivery'}</p></div>
         <div className="rounded-2xl border border-lime-400/20 bg-black/20 p-4"><p className="text-xs text-soft/50">Amount due</p><p className="mt-1 text-3xl font-semibold text-lime-300">{formatPKR(invoice.total_amount)}</p></div>
+<<<<<<< HEAD
         {invoice.items?.length > 0 && <div><h2 className="mb-2 text-sm font-semibold">Order summary</h2><ul className="space-y-2">{invoice.items.map((item, index) => <li key={`${item.name}-${index}`} className="flex justify-between gap-3 text-xs text-soft/65"><span>{item.quantity} × {item.name}{item.size && ` · ${item.size}${item.color ? ` / ${item.color}` : ''}`}</span><span className="shrink-0">{formatPKR(item.unit_price * item.quantity)}</span></li>)}</ul></div>}
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
         {isBank && <div className="space-y-3"><h2 className="font-semibold">Pay by bank transfer</h2>{invoice.bank_accounts?.length ? <>
             {invoice.bank_accounts.length > 1 && <label data-no-print className="block space-y-1 text-xs text-soft/60">Choose payment account<select value={selectedAccount?.id || ''} onChange={(event) => setSelectedAccountId(event.target.value)} className={input}>{invoice.bank_accounts.map((account, index) => <option key={account.id} value={account.id}>Payment account {index + 1}</option>)}</select></label>}
             <p className="rounded-xl border border-white/10 p-3 text-xs leading-5 text-soft/60">Open the Raast or QR payment option in your bank app and scan this payment QR. It fills the IBAN and exact bill amount. Check the recipient name before paying, then submit your transfer reference and receipt below.</p>
@@ -72,7 +82,10 @@ export default function OrderPaymentPage() {
         </>}
       </div>
     </section>
+<<<<<<< HEAD
     <a data-no-print href={`https://wa.me/923096900447?text=${confirmMessage}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-[#C9A227]/60 px-5 py-3 text-sm font-semibold text-[#E6C75A] transition hover:bg-[#C9A227]/10"><MessageCircle size={17} /> Confirm order on WhatsApp</a>
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
     {isBank && invoice.payment_status !== 'confirmed' && invoice.payment_status !== 'proof_submitted' && <section data-no-print className="rounded-3xl border border-white/10 bg-teal-deep/30 p-5 sm:p-7">
       <h2 className="text-xl font-semibold">Submit your transfer receipt</h2><p className="mt-1 text-sm text-soft/60">Enter the bank or JazzCash transaction ID and attach its receipt or screenshot. This only submits a verification request; it does not mark an order paid automatically.</p>
       {!user ? <Link to={`/login?returnTo=${encodeURIComponent(`/pay/${token}`)}`} className="mt-4 inline-flex rounded-full bg-lime-500 px-5 py-2.5 font-semibold text-midnight">Sign in to submit proof</Link> : <form onSubmit={submitProof} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

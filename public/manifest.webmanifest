@@ -2,7 +2,11 @@
   "name": "D.A STORE",
   "short_name": "D.A STORE",
   "id": "/",
+<<<<<<< HEAD
   "description": "Dress Better • Live Stylish. Shop clothing and fashion at D.A Store.",
+=======
+  "description": "Shop the D.A STORE clothing and fashion collection.",
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
   "lang": "en",
   "categories": ["shopping", "lifestyle"],
   "start_url": "/?source=pwa",
@@ -10,10 +14,16 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
+<<<<<<< HEAD
   "background_color": "#0B0B0B",
   "theme_color": "#C9A227",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+=======
+  "background_color": "#04090D",
+  "theme_color": "#04090D",
+  "icons": [
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
+<<<<<<< HEAD
 import { Link, useNavigate } from 'react-router-dom';
 import { Loader2, UserRound } from 'lucide-react';
+=======
+import { useNavigate } from 'react-router-dom';
+import { Loader2, Shirt } from 'lucide-react';
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -8,7 +13,14 @@ import { formatPKR } from '../lib/format';
 import { inputCls, labelCls, primaryBtnCls } from '../lib/ui';
 import ProductImage from '../components/ProductImage';
 
+<<<<<<< HEAD
 const PAYMENT_OPTIONS = [{ value: 'cash', label: 'Cash on Delivery' }, { value: 'bank_transfer', label: 'Bank Transfer' }];
+=======
+const PAYMENT_OPTIONS = [
+  { value: 'cash', label: 'Cash on Delivery' },
+  { value: 'bank_transfer', label: 'Bank Transfer' },
+];
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 
 export default function CheckoutPage() {
   const { user, profile } = useAuth();
@@ -20,7 +32,10 @@ export default function CheckoutPage() {
     address: '',
     city: '',
     notes: '',
+<<<<<<< HEAD
     email: '',
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
     payment: 'cash',
   });
   const [busy, setBusy] = useState(false);
@@ -29,17 +44,24 @@ export default function CheckoutPage() {
   const [bankLoading, setBankLoading] = useState(true);
 
   useEffect(() => {
+<<<<<<< HEAD
     if (!user) { setBankLoading(false); return undefined; }
+=======
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
     let live = true;
     supabase.from('bank_accounts').select('id').eq('is_active', true).limit(1).then(({ data }) => {
       if (live) { setHasBankAccount(Boolean(data?.length)); setBankLoading(false); }
     });
     return () => { live = false; };
+<<<<<<< HEAD
   }, [user]);
 
   useEffect(() => {
     if (profile) setForm((current) => ({ ...current, name: current.name || profile.full_name || '', phone: current.phone || profile.phone || '' }));
   }, [profile]);
+=======
+  }, []);
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -167,3 +189,4 @@ export default function CheckoutPage() {
     </div>
   );
 }
+

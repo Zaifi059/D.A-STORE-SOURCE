@@ -208,3 +208,4 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
     </section>
   );
 }
+

@@ -202,3 +202,4 @@ export function useAllProducts() {
 
   return { products, loading, error };
 }
+

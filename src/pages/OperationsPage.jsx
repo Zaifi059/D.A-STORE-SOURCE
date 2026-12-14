@@ -111,3 +111,7 @@ export default function OperationsPage() {
   const title = definitions[section]?.title || (section === 'pricing' ? 'Pricing' : 'Staff');
   return <div className="space-y-5 p-4 sm:p-6"><header><h1 className="text-xl font-semibold">{title}</h1><p className="mt-1 text-xs text-[#91A0B5]">Manage {title.toLowerCase()} records stored in Supabase.</p></header>{section==='pricing'?<PricingManager isAdmin={isAdmin}/>:section==='staff'?<StaffManager user={user}/>:<EntityManager section={section} isAdmin={isAdmin}/>}</div>;
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a

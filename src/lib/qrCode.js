@@ -9,3 +9,7 @@ export function createQrDataUrl(payload, { width = 320 } = {}) {
     color: { dark: '#07100d', light: '#ffffff' },
   });
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> 2d869ceb61d4e977c17f79d51a4d8d81bcba454a
