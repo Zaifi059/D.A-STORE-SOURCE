@@ -460,3 +460,11 @@ The frontend only reads `VITE_SUPABASE_URL` and the public anon/publishable key.
 Copy `.env.example` to `.env`, add the public anon key, then run `npm install` and `npm run dev`. Production builds use `npm run build`; deploy the generated `dist/` folder to Netlify or Vercel and set the same two Vite variables in the host's build environment. The SPA rewrite is configured for Netlify in `netlify.toml` and `public/_redirects`.
 
 The existing GitHub keep-alive workflow runs every three days. Add repository secrets named `SUPABASE_URL` and `SUPABASE_ANON_KEY` so its read-only REST request can reach the project.
+
+### Custom articles and customer accounts
+
+Enable customization under Catalog & Stock. Customers choose an article and submit JPG or PNG artwork under Customization. Admin → Customizations lets an administrator review the design, set the final total and assign a unique reference code. The customer sees the final price and code in My account when the request moves to Processing.
+
+Reports exports daily sales, sales by date range and inventory as A4 PDFs. Buying & supplier ledger exports a supplier statement and individual purchase order PDFs in the same A4 layout. POS receipts use 80 mm paper.
+
+POS supports cash, bank transfers and customer credit. In Payments, receive money against invoices or keep excess as advance. Cash out records advance refunds or cash loans against the selected account. Apply the article_customization, pos_credit and customization_processing migrations before using these features.

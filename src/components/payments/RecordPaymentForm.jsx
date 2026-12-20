@@ -23,7 +23,7 @@ export default function RecordPaymentForm({ customer, owes, onSaved }) {
 
   const value = Number(amount);
   const valid = value > 0 && (method === 'cash' || reference.trim().length > 0);
-  const advance = value > Number(owes ?? 0) && Number(owes ?? 0) >= 0;
+  const advance = value > Math.max(0, Number(owes));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -59,7 +59,7 @@ export default function RecordPaymentForm({ customer, owes, onSaved }) {
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-[#253244] bg-[#111A25] p-4">
-      <h3 className="text-sm font-semibold">Record a payment for {customer.full_name}</h3>
+      <h3 className="text-sm font-semibold">Money in · Receive payment or advance from {customer.full_name}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className={labelCls} htmlFor="pay-amount">Amount</label>
@@ -84,7 +84,7 @@ export default function RecordPaymentForm({ customer, owes, onSaved }) {
         </div>
       </div>
       {advance && value > 0 && (
-        <p className="text-xs text-amber-300">This is more than the customer owes. The extra {formatPKR(value - Number(owes))} is kept as advance credit.</p>
+        <p className="text-xs text-amber-300">This is more than the customer owes. The extra {formatPKR(value - Math.max(0, Number(owes)))} is kept as advance credit.</p>
       )}
       {msg.text && (
         <p role={msg.type === 'error' ? 'alert' : 'status'} className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-emerald-500/10 text-emerald-300' : 'bg-red-500/10 text-red-300'}`}>

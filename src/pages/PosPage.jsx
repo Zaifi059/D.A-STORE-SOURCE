@@ -57,6 +57,7 @@ export default function PosPage() {
   const [draftNumber, setDraftNumber] = useState(1);
   const [now, setNow] = useState(() => new Date());
   const scanRef = useRef(null);
+  const attempt = useRef(null);
   const submitLock = useRef(false);
   const flashTimer = useRef(null);
   const { summary, loading: summaryLoading, error: summaryError } = useCustomerSummary(customer?.id);
@@ -107,7 +108,7 @@ export default function PosPage() {
     });
   }, [products, category, search]);
 
-  const creditAllowed = Boolean(customer) && Number(summary?.credit_limit ?? 0) > 0;
+  const creditAllowed = Boolean(customer) && (Number(summary?.credit_limit ?? 0) > 0 || Number(summary?.outstanding ?? 0) < 0);
   const selectedBankAccount = paymentAccounts.find((account) => account.id === selectedBankAccountId) || paymentAccounts[0];
   const totals = computeTotals({ lines: cart.lines, discount, method, tendered, creditAllowed });
   const overLimit = creditAllowed && totals.shortBy > Number(summary?.available_credit ?? 0);
@@ -117,7 +118,7 @@ export default function PosPage() {
     creditAvailable: Number(summary?.available_credit ?? 0),
     overLimit,
     isAdmin,
-    canSubmit: !overLimit || (isAdmin && overrideReason.trim().length >= 3),
+    canSubmit: !overLimit || (isAdmin && Number(summary?.credit_limit) > 0 && overrideReason.trim().length >= 3),
     overrideReason,
     setOverrideReason,
   };
@@ -251,7 +252,7 @@ export default function PosPage() {
     setError('');
     const saleLines = cart.lines.map((line) => ({ ...line }));
     try {
-      const { data: order, error: rpcError } = await supabase.rpc('create_pos_sale', {
+      const payload = {
         p_items: saleLines.map((line) => ({
           product_id: line.product_id,
           variant_id: line.variant_id,
@@ -262,7 +263,10 @@ export default function PosPage() {
         p_payment_method: method,
         p_amount_received: totals.received,
         p_override_reason: overLimit && isAdmin ? overrideReason.trim() : null,
-      });
+      };
+      const signature = JSON.stringify(payload);
+      if (attempt.current?.signature !== signature) attempt.current = { signature, key: crypto.randomUUID() };
+      const { data: order, error: rpcError } = await supabase.rpc('create_pos_sale', { ...payload, p_sale_key: attempt.current.key });
       if (rpcError) throw rpcError;
 
       const { data: savedLines, error: itemsError } = await supabase.from('order_items')
@@ -277,6 +281,7 @@ export default function PosPage() {
           name: line.products?.name ?? 'Item', sku: line.products?.sku ?? '', size: line.size, color: line.color,
           quantity: line.quantity, price: Number(line.unit_price),
         }));
+      attempt.current = null;
       setReceipt({
         order,
         items: receiptItems,

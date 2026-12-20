@@ -28,12 +28,22 @@ function useAdminOnly() {
   return null;
 }
 
+function salesPeriodStart(days) {
+  const since = new Date();
+  if (days === 0) {
+    const dateInPakistan = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Karachi' }).format(since);
+    return new Date(dateInPakistan + 'T00:00:00+05:00');
+  }
+  since.setDate(since.getDate() - days);
+  return since;
+}
+
 export function ReportsPage() {
   const denied = useAdminOnly();
   const [days, setDays] = useState(30); const [orders, setOrders] = useState([]); const [inventory, setInventory] = useState([]); const [busy, setBusy] = useState(true); const [error, setError] = useState('');
   const load = useCallback(async () => {
     setBusy(true); setError('');
-    const since = new Date(); since.setDate(since.getDate() - Number(days));
+    const since = salesPeriodStart(days);
     const [ordersResult, inventoryResult] = await Promise.all([
       supabase.from('orders').select('id,order_number,total_amount,status,channel,payment_method,created_at').gte('created_at', since.toISOString()).order('created_at', { ascending: false }),
       supabase.from('products').select('name,sku,category,price,sale_price,stock_count,is_active').order('name'),
@@ -51,11 +61,11 @@ export function ReportsPage() {
   const channels = ['online', 'pos'].map((channel) => ({ channel, count: completed.filter((order) => order.channel === channel).length, total: completed.filter((order) => order.channel === channel).reduce((sum, order) => sum + Number(order.total_amount || 0), 0) }));
   const downloadPdf = () => {
     const end = new Date();
-    const start = new Date(); start.setDate(start.getDate() - Number(days));
-    const dateLabel = (date) => date.toLocaleDateString('en-PK', { dateStyle: 'medium' });
+    const start = salesPeriodStart(days);
+    const dateLabel = (date) => date.toLocaleDateString('en-PK', { dateStyle: 'medium', timeZone: 'Asia/Karachi' });
     downloadTablePdf({
       fileName: `da-store-sales-report-last-${days}-days.pdf`,
-      title: 'Sales report',
+      title: days === 0 ? 'Daily sales report' : 'Sales report',
       subtitle: `Period: ${dateLabel(start)} to ${dateLabel(end)} | Order activity and realized sales`,
       summaries: [
         { label: 'Realized sales', value: formatPKR(revenue) },
@@ -67,14 +77,14 @@ export function ReportsPage() {
         { key: 'created_at', label: 'Date', width: 94, value: (row) => new Date(row.created_at).toLocaleDateString('en-PK') },
         { key: 'status', label: 'Status', width: 76 },
         { key: 'channel', label: 'Channel', width: 72 },
-        { key: 'payment_method', label: 'Payment', width: 94 },
-        { key: 'total_amount', label: 'Total', width: 121, value: (row) => formatPKR(row.total_amount) },
+        { key: 'payment_method', label: 'Payment', width: 94, value: (row) => ({ cash: 'Cash', bank_transfer: 'Bank transfer', credit: 'Credit', online: 'Online' })[row.payment_method] ?? row.payment_method },
+        { key: 'total_amount', label: 'Total', width: 121, align: 'right', value: (row) => formatPKR(row.total_amount) },
       ],
       rows: orders,
     });
   };
   const downloadInventoryPdf = () => {
-    const stockAsOf = new Date().toLocaleDateString('en-PK', { dateStyle: 'medium' });
+    const stockAsOf = new Date().toLocaleDateString('en-PK', { dateStyle: 'medium', timeZone: 'Asia/Karachi' });
     downloadTablePdf({
       fileName: 'da-store-inventory-report.pdf',
       title: 'Inventory report',
@@ -97,7 +107,7 @@ export function ReportsPage() {
   };
   if (denied) return denied;
   return shell('Reports', <>
-    <div className="flex flex-wrap items-end gap-3"><label className="w-44 space-y-1 text-xs text-[#91A0B5]">Date range<select value={days} onChange={(event) => setDays(event.target.value)} className={inputClass}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label><button className="rounded-lg border border-[#253244] p-2 text-[#91A0B5]" onClick={load} aria-label="Refresh report"><RefreshCw size={16} /></button><div className="ml-auto flex flex-wrap gap-2"><button className="rounded-lg border border-[#253244] px-3 py-2 text-sm text-[#F5F7FA] disabled:opacity-50" disabled={!orders.length} onClick={() => downloadCsv(`da-store-orders-${days}-days.csv`, [['order_number','Order'],['created_at','Created at'],['status','Status'],['channel','Channel'],['payment_method','Payment method'],['total_amount','Total PKR']], orders)}><Download size={16} className="mr-2 inline" />Export CSV</button><button className="rounded-lg border border-[#253244] px-3 py-2 text-sm text-[#F5F7FA] disabled:opacity-50" disabled={busy || !!error} onClick={downloadInventoryPdf}><Download size={16} className="mr-2 inline" />Inventory PDF</button><button className={buttonClass} disabled={busy || !!error} onClick={downloadPdf}><Download size={16} />Sales PDF</button></div></div>
+    <div className="flex flex-wrap items-end gap-3"><label className="w-44 space-y-1 text-xs text-[#91A0B5]">Date range<select value={days} onChange={(event) => setDays(event.target.value)} className={inputClass}><option value={0}>Today (Pakistan time)</option><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option><option value={365}>Last 12 months</option></select></label><button className="rounded-lg border border-[#253244] p-2 text-[#91A0B5]" onClick={load} aria-label="Refresh report"><RefreshCw size={16} /></button><div className="ml-auto flex flex-wrap gap-2"><button className="rounded-lg border border-[#253244] px-3 py-2 text-sm text-[#F5F7FA] disabled:opacity-50" disabled={!orders.length} onClick={() => downloadCsv(`da-store-orders-${days}-days.csv`, [['order_number','Order'],['created_at','Created at'],['status','Status'],['channel','Channel'],['payment_method','Payment method'],['total_amount','Total PKR']], orders)}><Download size={16} className="mr-2 inline" />Export CSV</button><button className="rounded-lg border border-[#253244] px-3 py-2 text-sm text-[#F5F7FA] disabled:opacity-50" disabled={busy || !!error} onClick={downloadInventoryPdf}><Download size={16} className="mr-2 inline" />Inventory PDF</button><button className={buttonClass} disabled={busy || !!error} onClick={downloadPdf}><Download size={16} />Sales PDF</button></div></div>
     {error && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">Could not load report: {error}</p>}
     <div className="grid gap-3 sm:grid-cols-3"><article className={cardClass}><p className="text-xs text-[#91A0B5]">Realized sales</p><p className="mt-2 text-2xl font-semibold">{formatPKR(revenue)}</p><p className="mt-1 text-[11px] text-[#91A0B5]">Completed and delivered orders</p></article><article className={cardClass}><p className="text-xs text-[#91A0B5]">Completed orders</p><p className="mt-2 text-2xl font-semibold">{completed.length}</p><p className="mt-1 text-[11px] text-[#91A0B5]">Of {orders.length} total orders in range</p></article><article className={cardClass}><p className="text-xs text-[#91A0B5]">Average order</p><p className="mt-2 text-2xl font-semibold">{formatPKR(average)}</p><p className="mt-1 text-[11px] text-[#91A0B5]">Completed and delivered orders</p></article></div>
     <div className="overflow-x-auto rounded-xl border border-[#253244] bg-[#111A25]"><table className="w-full min-w-[560px] text-left text-sm"><thead className="bg-[#151F2B] text-xs uppercase text-[#91A0B5]"><tr><th className="p-3">Channel</th><th className="p-3">Orders</th><th className="p-3">Sales</th></tr></thead><tbody className="divide-y divide-[#253244]">{channels.map((item) => <tr key={item.channel}><td className="p-3 capitalize">{item.channel === 'pos' ? 'Point of sale' : 'Online store'}</td><td className="p-3">{item.count}</td><td className="p-3">{formatPKR(item.total)}</td></tr>)}</tbody></table></div>

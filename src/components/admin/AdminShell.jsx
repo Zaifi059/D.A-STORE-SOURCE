@@ -9,6 +9,7 @@ function pageTitle(pathname, search) {
   if (pathname === '/pos') return 'Point of Sale';
   if (pathname === '/payments') return 'Payments & Credit';
   if (pathname.startsWith('/operations/')) return new URLSearchParams(search).get('section') || pathname.split('/').pop().replace(/^./, (c) => c.toUpperCase());
+  if (pathname === '/admin/customizations') return 'Customization requests';
   if (pathname === '/admin') {
     const tab = new URLSearchParams(search).get('tab');
     return tab === 'orders' ? 'Orders' : tab === 'inventory' ? 'Inventory' : tab === 'storefront' ? 'Storefront Offers' : 'Product Management';

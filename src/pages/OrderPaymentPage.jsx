@@ -11,7 +11,6 @@ const input = 'w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 tex
 
 export default function OrderPaymentPage() {
   const { token = '' } = useParams();
-  const invoicePath = `/pay/${encodeURIComponent(token)}`;
   const { user } = useAuth();
   const [invoice, setInvoice] = useState(null); const [loading, setLoading] = useState(true);
   const [selectedAccountId, setSelectedAccountId] = useState('');

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -15,6 +15,8 @@ import StorefrontHome from './components/StorefrontHome';
 
 // Route-level code splitting: these pages load only when visited.
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const CustomizePage = lazy(() => import('./pages/CustomizePage'));
+const CustomRequests = lazy(() => import('./components/CustomRequests'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
@@ -64,7 +66,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="shop" element={<ProductGrid title="Shop" />} />
+        <Route path="shop" element={<><Link to="/customize" className="mb-4 inline-block rounded-full border border-amber-400/50 px-5 py-2 font-semibold text-amber-200">Customizable</Link><ProductGrid title="Shop" /></>} />
+        <Route path="customize" element={<CustomizePage />} />
         <Route path="new-arrivals" element={<ProductGrid title="New Arrivals" sortBy="newest" />} />
         <Route path="collections" element={<CollectionsPage />} />
         <Route path="favorites" element={<FavoritesPage />} />
@@ -83,6 +86,7 @@ export default function App() {
         <Route element={<AdminShell />}>
           <Route path="/dashboard" element={<Suspense fallback={<PageLoader admin />}><DashboardPage /></Suspense>} />
           <Route path="/pos" element={<Suspense fallback={<PageLoader admin />}><PosPage /></Suspense>} />
+          <Route path="/admin/customizations" element={<div className="p-5"><Suspense fallback={<PageLoader admin />}><CustomRequests admin /></Suspense></div>} />
           <Route path="/admin" element={<Suspense fallback={<PageLoader admin />}><AdminPage /></Suspense>} />
           <Route path="/payments" element={<Suspense fallback={<PageLoader admin />}><PaymentsPage /></Suspense>} />
           <Route path="/operations/:section" element={<Suspense fallback={<PageLoader admin />}><OperationsPage /></Suspense>} />

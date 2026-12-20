@@ -8,7 +8,7 @@ const inputCls =
 
 const blank = {
   name: '', description: '', price: '', category: '',
-  barcode: '', sku: '', stock_count: '0', is_active: true,
+  barcode: '', sku: '', stock_count: '0', is_active: true, customizable: false, custom_unit_price: '',
 };
 
 function previewFor(file) {
@@ -28,7 +28,7 @@ export default function ProductForm({ product, onClose }) {
           name: product.name, description: product.description ?? '', price: String(product.price),
           category: product.category ?? '',
           barcode: product.barcode ?? '', sku: product.sku ?? '',
-          stock_count: String(product.stock_count), is_active: product.is_active,
+          stock_count: String(product.stock_count), is_active: product.is_active, customizable: Boolean(product.customizable), custom_unit_price: product.custom_unit_price ?? '',
         }
       : blank
   );
@@ -178,6 +178,8 @@ export default function ProductForm({ product, onClose }) {
         barcode: f.barcode.trim() || null,
         sku: f.sku.trim() || null,
         is_active: f.is_active,
+        customizable: f.customizable,
+        custom_unit_price: f.customizable && f.custom_unit_price !== '' ? Number(f.custom_unit_price) : null,
         image_url: imageRows[0]?.image_url ?? null,
         image_path: imageRows[0]?.image_path ?? null,
       };
@@ -323,6 +325,11 @@ export default function ProductForm({ product, onClose }) {
           <input type="checkbox" checked={f.is_active} onChange={(event) => setF((s) => ({ ...s, is_active: event.target.checked }))} className="accent-[#FF7818]" />
           Active (visible in store and POS)
         </label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.customizable} onChange={e => setF({...f, customizable:e.target.checked})}/>Offer as a customizable article</label>
+        {f.customizable && <label className="block text-sm">Suggested customization price per piece (PKR)
+          <input className={inputCls} type="number" min="0.01" max="99999999.99" step=".01" value={f.custom_unit_price} onChange={set('custom_unit_price')} placeholder="Optional admin estimate" />
+          <small>Include the article and customization. The admin sets the final total during approval.</small>
+        </label>}
 
         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 

@@ -80,7 +80,13 @@ body {
 
 @media print {
   @page { size: A4 portrait; margin: 0; }
-  @page receipt-page { size: 80mm auto; margin: 0; }
+  /* Remove the POS workspace and modal chrome from the receipt's print flow. */
+  body:has(#receipt-print) :not(:has(#receipt-print), #receipt-print, #receipt-print *) { display: none !important; }
+  body:has(#receipt-print) :has(#receipt-print) {
+    display: block !important; position: static !important; height: auto !important;
+    min-height: 0 !important; max-height: none !important; overflow: visible !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; background: white !important;
+  }
   @page statement-page { size: A4 portrait; margin: 0; }
   @page invoice-page { size: A4 portrait; margin: 0; }
 
@@ -90,7 +96,7 @@ body {
   #statement-print button, #statement-print input { display: none !important; }
   #receipt-print {
     page: receipt-page;
-    position: fixed; left: 0; top: 0;
+    position: static; margin: 0; box-sizing: border-box;
     width: 80mm; padding: 4mm;
     background: #fff; color: #000;
   }

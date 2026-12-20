@@ -46,11 +46,11 @@ export default function LedgerTable({ customer, refreshKey, summary }) {
             <p className="text-lg font-bold">D.A STORE — Customer statement</p>
           </div>
           <p>{customer.full_name} ({customer.customer_code}) · {customer.phone}</p>
-          {summary && <p>Balance owed: {formatPKR(summary.outstanding)}</p>}
+          {summary && <p>{summary.outstanding < 0 ? 'Advance held' : 'Customer owes'}: {formatPKR(Math.abs(summary.outstanding))}</p>}
         </div>
         <table className="w-full min-w-[620px] text-left text-sm">
           <thead className="bg-[#151F2B] text-xs uppercase tracking-wide text-[#91A0B5]">
-            <tr><th className="p-2">Date</th><th className="p-2">Type</th><th className="p-2">Description</th><th className="p-2 text-right">Debit</th><th className="p-2 text-right">Credit</th><th className="p-2 text-right">Balance</th></tr>
+            <tr><th className="p-2">Date</th><th className="p-2">Type</th><th className="p-2">Description</th><th className="p-2 text-right">Added to account</th><th className="p-2 text-right">Received</th><th className="p-2 text-right">Balance</th></tr>
           </thead>
           <tbody className="divide-y divide-[#253244]">
             {withBalance.map((r) => (
@@ -60,7 +60,7 @@ export default function LedgerTable({ customer, refreshKey, summary }) {
                 <td className="p-2">{r.description}</td>
                 <td className="p-2 text-right">{Number(r.debit) ? formatPKR(r.debit) : '—'}</td>
                 <td className="p-2 text-right">{Number(r.credit) ? formatPKR(r.credit) : '—'}</td>
-                <td className="p-2 text-right font-semibold">{formatPKR(r.balance)}</td>
+                <td className="p-2 text-right font-semibold">{formatPKR(Math.abs(r.balance))} {r.balance < 0 ? 'advance' : r.balance > 0 ? 'due' : ''}</td>
               </tr>
             ))}
             {withBalance.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-[#91A0B5]">No transactions yet.</td></tr>}

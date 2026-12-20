@@ -1,5 +1,5 @@
-const PAGE_WIDTH = 595;
-const PAGE_HEIGHT = 842;
+const PAGE_WIDTH = 595.28;
+const PAGE_HEIGHT = 841.89;
 const MARGIN = 42;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
 
@@ -30,21 +30,59 @@ function escapeText(value) {
   return ascii(value).replaceAll('\\', '\\\\').replaceAll('(', '\\(').replaceAll(')', '\\)');
 }
 
+function rgb(color) {
+  return color.map(channel => (channel / 255).toFixed(4)).join(' ');
+}
+
 function rect(commands, x, top, width, height, color) {
   const y = PAGE_HEIGHT - top - height;
-  commands.push(`q ${color.join(' ')} rg ${x} ${y} ${width} ${height} re f Q`);
+  commands.push(`q ${rgb(color)} rg ${x} ${y} ${width} ${height} re f Q`);
 }
 
 function line(commands, x1, top1, x2, top2, color = colors.line, width = 0.7) {
-  commands.push(`q ${color.join(' ')} RG ${width} w ${x1} ${PAGE_HEIGHT - top1} m ${x2} ${PAGE_HEIGHT - top2} l S Q`);
+  commands.push(`q ${rgb(color)} RG ${width} w ${x1} ${PAGE_HEIGHT - top1} m ${x2} ${PAGE_HEIGHT - top2} l S Q`);
 }
 
 function text(commands, value, x, top, size = 9, bold = false, color = colors.text, maxChars = Infinity) {
   let clean = ascii(value);
-  if (clean.length > maxChars) clean = `${clean.slice(0, Math.max(1, maxChars - 1))}…`;
+  if (clean.length > maxChars) clean = clean.slice(0, Math.max(1, maxChars - 3)) + '...';
   clean = escapeText(clean);
   const y = PAGE_HEIGHT - top - size;
-  commands.push(`q ${color.join(' ')} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${y} Td (${clean}) Tj ET Q`);
+  commands.push(`q ${rgb(color)} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${y} Td (${clean}) Tj ET Q`);
+}
+
+// Approximate Helvetica widths with extra room for uppercase and wide letters.
+function textWidth(value, size) {
+  return [...value].reduce((width, char) =>
+    width + (/[MW@%m]/.test(char) ? .94 : /[ilI .,:'|!]/.test(char) ? .32 : /[A-Z]/.test(char) ? .75 : .57), 0) * size;
+}
+
+function wrapCell(value, width) {
+  const words = ascii(value).split(/ +/).filter(Boolean);
+  const lines = [];
+  let current = '';
+  for (const word of words) {
+    if (current && textWidth(current + ' ' + word, 8) <= width) {
+      current += ' ' + word;
+      continue;
+    }
+    if (current) lines.push(current);
+    current = '';
+    for (const letter of word) {
+      if (current && textWidth(current + letter, 8) > width) {
+        lines.push(current);
+        current = '';
+      }
+      current += letter;
+    }
+  }
+  if (current) lines.push(current);
+  if (lines.length > 4) {
+    lines.length = 4;
+    while (lines[3] && textWidth(lines[3] + '...', 8) > width) lines[3] = lines[3].slice(0, -1);
+    lines[3] += '...';
+  }
+  return lines;
 }
 
 function drawFirstPageHeader(commands, title, subtitle, summaries) {
@@ -83,14 +121,18 @@ function drawTableHeader(commands, columns, top) {
 
 /** Creates and downloads a simple, paginated A4 PDF report without a server dependency. */
 export function downloadTablePdf({ fileName, title, subtitle, summaries, columns, rows }) {
+  const totalColumnWidth = columns.reduce((sum, column) => sum + column.width, 0);
+  columns = columns.map(column => ({ ...column, width: CONTENT_WIDTH * column.width / totalColumnWidth }));
   const pageCommands = [];
   let current = [];
   let top = drawTableHeader(current, columns, 228);
   pageCommands.push(current);
-  const rowHeight = 22;
   const pageBottom = PAGE_HEIGHT - 54;
 
   rows.forEach((row, rowIndex) => {
+    const cells = columns.map(column =>
+      wrapCell(typeof column.value === 'function' ? column.value(row) : row[column.key], column.width - 14));
+    const rowHeight = Math.max(22, ...cells.map(cell => cell.length * 10 + 12));
     if (top + rowHeight > pageBottom) {
       current = [];
       drawContinuationHeader(current, title, subtitle);
@@ -99,17 +141,18 @@ export function downloadTablePdf({ fileName, title, subtitle, summaries, columns
     }
     if (rowIndex % 2 === 1) rect(current, MARGIN, top, CONTENT_WIDTH, rowHeight, colors.stripe);
     let x = MARGIN;
-    columns.forEach((column) => {
-      const fontSize = 8;
-      const maxChars = Math.max(4, Math.floor((column.width - 12) / (fontSize * 0.52)));
-      const value = typeof column.value === 'function' ? column.value(row) : row[column.key];
-      text(current, value, x + 7, top + 7, fontSize, false, colors.text, maxChars);
+    columns.forEach((column, index) => {
+      cells[index].forEach((value, lineIndex) => {
+        const left = column.align === 'right' ? x + column.width - 7 - textWidth(value, 8) : x + 7;
+        text(current, value, left, top + 7 + lineIndex * 10, 8);
+      });
       x += column.width;
     });
     line(current, MARGIN, top + rowHeight, PAGE_WIDTH - MARGIN, top + rowHeight);
     top += rowHeight;
   });
   if (rows.length === 0) {
+    const rowHeight = 22;
     rect(current, MARGIN, top, CONTENT_WIDTH, rowHeight, colors.stripe);
     text(current, 'No records found for this report period.', MARGIN + 8, top + 7, 8, false, colors.muted);
     line(current, MARGIN, top + rowHeight, PAGE_WIDTH - MARGIN, top + rowHeight);

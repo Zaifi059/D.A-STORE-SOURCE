@@ -12,6 +12,7 @@ const NAV_LINKS = [
   { to: '/shop', label: 'Shop' },
   { to: '/collections', label: 'Collections' },
   { to: '/new-arrivals', label: 'New Arrivals' },
+  { to: '/customize', label: 'Customization' },
 ];
 
 function SearchBar({ onDone, className = '' }) {
@@ -66,7 +67,7 @@ function NavItem({ to, label, end, onClick }) {
       end={end}
       onClick={onClick}
       className={({ isActive }) =>
-        `rounded-full px-4 py-2 text-sm transition duration-300 hover:bg-lime-500/10 hover:text-lime-400 ${
+        `whitespace-nowrap rounded-full px-2 py-2 text-sm transition duration-300 lg:px-3 hover:bg-lime-500/10 hover:text-lime-400 ${
           isActive ? 'bg-white/10 text-lime-400' : 'text-soft/75'
         }`
       }
@@ -137,14 +138,14 @@ export default function Navbar() {
 
         <Logo className="text-lg" />
 
-        <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Main">
+        <nav className="ml-1 hidden items-center md:flex xl:ml-4 xl:gap-1" aria-label="Main">
           {NAV_LINKS.map((l) => (
             <NavItem key={l.to} {...l} />
           ))}
         </nav>
 
         <div className="ml-auto flex items-center gap-1">
-          <SearchBar className="hidden w-56 lg:block" />
+          <SearchBar className="hidden w-36 lg:block xl:w-56" />
 
           <div className="relative">
             {user ? (

@@ -12,7 +12,7 @@ export const normalizePhone = (value) => String(value ?? '').replace(/\D/g, '');
  * @param {object} input
  * @param {{price:number, quantity:number}[]} input.lines
  * @param {number|string} [input.discount]
- * @param {'cash'|'bank_transfer'} input.method
+ * @param {'cash'|'bank_transfer'|'credit'} input.method
  * @param {number|string} [input.tendered] amount received; blank means full payment for bank transfer, zero for cash
  * @param {boolean} [input.creditAllowed] true when a customer with a credit limit is selected
  */
@@ -30,7 +30,7 @@ export function computeTotals({ lines, discount = 0, method, tendered = '', cred
 
   const payable = round2(Math.max(0, subtotal - Math.max(0, disc)));
 
-  const blank = tendered === '' || tendered == null;
+  const blank = method === 'credit' || tendered === '' || tendered == null;
   const tenderedValue = blank ? null : Number(tendered);
   const invalidTendered = !blank && (!Number.isFinite(tenderedValue) || tenderedValue < 0);
   const received = blank
@@ -62,6 +62,6 @@ export function computeTotals({ lines, discount = 0, method, tendered = '', cred
     onCredit: shortBy,
     discountError,
     paymentError,
-    canComplete: validLines && !discountError && !paymentError && shortfallOk,
+    canComplete: (method !== 'credit' || (creditAllowed && payable > 0)) && validLines && !discountError && !paymentError && shortfallOk,
   };
 }

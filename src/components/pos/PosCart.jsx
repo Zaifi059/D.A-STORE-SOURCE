@@ -4,6 +4,7 @@ import BankPaymentQr from '../payments/BankPaymentQr';
 
 const METHODS = [
   { value: 'cash', label: 'Cash', icon: Banknote },
+  { value: 'credit', label: 'Credit', icon: UserRound },
   { value: 'bank_transfer', label: 'Bank transfer', icon: Landmark },
 ];
 
@@ -98,17 +99,17 @@ export default function PosCart({
           <div className="flex justify-between border-t border-[#253244] pt-2 text-sm font-bold"><span>Grand total</span><span className="text-[#FF9A45]">{formatPKR(totals.payable)}</span></div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {METHODS.map(({ value, label, icon: Icon }) => (
-            <button key={value} onClick={() => setMethod(value)} className={paymentMethodClass(method === value)} aria-pressed={method === value}>
+            <button key={value} onClick={() => { if (method !== value) { setMethod(value); setTendered(''); } }} className={paymentMethodClass(method === value)} aria-pressed={method === value}>
               <Icon size={14} /> {label}
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
+        {method === 'credit' ? <p className="text-xs text-amber-200">On account. Select the customer to apply their advance and post the remaining balance.</p> : <div className="flex gap-2">
           <input type="number" min="0" max={method === 'bank_transfer' ? totals.payable : undefined} step="0.01" inputMode="decimal" value={tendered} onChange={(event) => setTendered(event.target.value)} placeholder={method === 'cash' ? 'Cash received' : 'Transfer received'} aria-label={method === 'cash' ? 'Cash received' : 'Transfer received'} className="min-w-0 flex-1 rounded-lg border border-[#253244] bg-[#080D14] px-3 py-2 text-xs text-[#F5F7FA] outline-none focus:border-[#FF7818]" />
           <button onClick={() => setTendered(String(totals.payable))} className="rounded-lg border border-[#253244] px-3 text-[10px] text-[#91A0B5] transition hover:border-[#FF7818] hover:text-[#FF9A45]">Exact</button>
-        </div>
+        </div>}
         {method === 'bank_transfer' && lines.length > 0 && <div className="space-y-2 rounded-lg border border-[#253244] bg-[#111A25] p-2">
           {paymentAccounts.length > 1 && <label className="block space-y-1 text-[10px] text-[#91A0B5]">Payment account<select value={selectedBankAccount?.id || ''} onChange={(event) => setSelectedBankAccountId(event.target.value)} className="w-full rounded-lg border border-[#253244] bg-[#080D14] px-2 py-2 text-xs text-[#F5F7FA]">{paymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.bank_name} · {account.account_title}</option>)}</select></label>}
           <BankPaymentQr compact account={selectedBankAccount} amount={totals.received} />
@@ -137,7 +138,7 @@ export default function PosCart({
 
         <button onClick={onComplete} disabled={!totals.canComplete || busy || !credit.canSubmit || checkoutDisabled} className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF7818] py-3 text-sm font-bold text-white shadow-lg shadow-orange-950/25 transition hover:bg-[#FF9A45] disabled:cursor-not-allowed disabled:opacity-40">
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Banknote size={16} />}
-          {busy ? 'Completing sale…' : 'Complete payment'}
+          {busy ? 'Completing sale…' : method === 'credit' ? 'Post credit sale' : 'Complete payment'}
         </button>
         <div className="grid grid-cols-3 gap-1.5">
           <button onClick={onHold} disabled={!lines.length || busy} className="rounded-md border border-[#253244] px-1 py-2 text-[9px] text-[#91A0B5] transition hover:border-[#FF7818] hover:text-[#FF9A45] disabled:opacity-40">Hold sale</button>

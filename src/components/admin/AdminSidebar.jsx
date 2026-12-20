@@ -16,6 +16,7 @@ const groups = [
       { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, key: 'overview' },
       { label: 'Sales', to: '/dashboard#sales', icon: BarChart3, key: 'sales' },
       { label: 'Point of Sale', to: '/pos', icon: ShoppingCart, key: 'pos' },
+      { label: 'Customizations', to: '/admin/customizations', icon: Tags, key: 'customizations', adminOnly: true },
       { label: 'Orders', to: '/admin?tab=orders', icon: ReceiptText, key: 'orders' },
       { label: 'Customers', to: '/payments', icon: Users, key: 'customers' },
       { label: 'Catalog & Stock', to: '/admin?tab=products', icon: Package, key: 'products' },
@@ -62,6 +63,7 @@ function isActive(key, location) {
   if (key === 'overview') return location.pathname === '/dashboard' && !location.hash;
   if (key === 'sales') return location.pathname === '/dashboard' && location.hash === '#sales';
   if (key === 'pos') return location.pathname === '/pos';
+  if (key === 'customizations') return location.pathname === '/admin/customizations';
   if (key === 'orders') return location.pathname === '/admin' && tab === 'orders';
   if (key === 'inventory') return location.pathname === '/admin' && tab === 'inventory';
   if (key === 'storefront') return location.pathname === '/admin' && tab === 'storefront';

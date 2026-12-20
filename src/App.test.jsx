@@ -9,7 +9,8 @@ vi.mock('./lib/supabase', () => ({
       getSession: async () => ({ data: { session: null } }),
     },
     from: () => ({
-      select: () => ({ eq: () => ({ order: () => ({ then: (cb) => cb({ data: [], error: null }) }) }) }),
+      select() { return this; }, eq() { return this; }, order() { return this; },
+      then(cb) { return Promise.resolve({ data: [], error: null }).then(cb); },
     }),
     channel: () => ({ on() { return this; }, subscribe() { return this; } }),
     removeChannel() {},

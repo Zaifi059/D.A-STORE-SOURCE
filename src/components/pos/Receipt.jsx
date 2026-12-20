@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getStoreInfo } from '../StoreInfo';
 import StoreMark from '../StoreMark';
 import { formatPKR } from '../../lib/format';
 import { buildRaastP2PPayload } from '../../lib/raastQr';
@@ -7,6 +8,21 @@ import { createQrDataUrl } from '../../lib/qrCode';
 /** 80mm receipt designed for compact thermal and browser PDF printing. */
 export default function Receipt({ sale }) {
   const { order, items, method, cashier, bankAccount } = sale;
+  const paper = useRef(null);
+  useEffect(() => {
+    const sizing = document.createElement('style');
+    sizing.media = 'print';
+    document.head.appendChild(sizing);
+    function measure() {
+      const height = Math.ceil(paper.current.getBoundingClientRect().height * 25.4 / 96) + 5;
+      sizing.textContent = '@page { size: 80mm ' + height + 'mm; margin: 0 } @page receipt-page { size: 80mm ' + height + 'mm; margin: 0 }';
+    }
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(paper.current);
+    window.addEventListener('beforeprint', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('beforeprint', measure); sizing.remove(); };
+  }, []);
   const [paymentQr, setPaymentQr] = useState('');
   const [paymentQrError, setPaymentQrError] = useState('');
   const info = order.customer_info ?? {};
@@ -15,8 +31,9 @@ export default function Receipt({ sale }) {
   const total = Number(order.total_amount ?? 0);
   const change = Number(order.change_due ?? 0);
   const amountPaid = Number(order.amount_paid ?? order.amount_received ?? total);
-  const amountTendered = Number(order.amount_received ?? amountPaid);
-  const balanceDue = Number(order.balance_due ?? Math.max(0, total - amountPaid));
+  const amountTendered = Number(order.amount_received ?? amountPaid) + change;
+  const advanceUsed = Math.max(0, amountPaid - Number(order.amount_received ?? amountPaid));
+  const balanceDue = order.customer_id ? Number(order.balance_due ?? Math.max(0, total - amountPaid)) : 0;
 
   useEffect(() => {
     let active = true;
@@ -35,18 +52,18 @@ export default function Receipt({ sale }) {
   }, [bankAccount?.iban, balanceDue]);
 
   return (
-    <article id="receipt-print" className="mx-auto w-[302px] bg-white px-4 py-5 font-sans text-[11px] leading-[1.45] text-[#111827]">
-      <header className="border-b-2 border-[#14532D] pb-3 text-center">
-        <div className="flex items-center justify-center gap-2">
+    <article ref={paper} id="receipt-print" className="mx-auto w-[302px] bg-white px-4 py-5 font-sans text-[11px] leading-[1.45] text-[#111827]">
+      <header className="border-b border-dashed border-black pb-2 text-center">
+        <div className="flex flex-col items-center justify-center gap-1">
           <StoreMark className="h-9" />
           <p className="font-display text-[23px] font-bold tracking-wide">D.A STORE</p>
         </div>
-        <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.2em] text-[#166534]">Sales receipt</p>
-        <p className="mt-1 text-[9px] text-[#64748B]">Clothing &amp; Fashion · PKR</p>
+        <p className="text-[10px]">Clothing &amp; Fashion · dastore.online</p>
+        {getStoreInfo().filter(item => ['Showroom','Phone'].includes(item.label)).map(item => <p key={item.label} className="text-[10px]">{item.value}</p>)}
       </header>
 
       <section className="space-y-1 border-b border-dashed border-[#94A3B8] py-3">
-        <div className="flex justify-between gap-3"><span className="text-[#64748B]">Receipt / order</span><strong>#{order.order_number}</strong></div>
+        <h2 className="text-center text-sm font-bold">Invoice <strong className="text-xl">#{String(order.order_number).padStart(3,'0')}</strong></h2>
         <div className="flex justify-between gap-3"><span className="text-[#64748B]">Date</span><span>{new Date(order.created_at).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
         <div className="flex justify-between gap-3"><span className="text-[#64748B]">Served by</span><span className="truncate">{cashier || 'D.A STORE'}</span></div>
         <div className="flex justify-between gap-3"><span className="text-[#64748B]">Customer</span><span className="truncate text-right">{info.name ?? 'Walk-in'}{info.customer_code ? ` (${info.customer_code})` : ''}</span></div>
@@ -83,8 +100,10 @@ export default function Receipt({ sale }) {
         <div className="flex justify-between gap-3"><span className="text-[#64748B]">Subtotal</span><span>{formatPKR(subtotal)}</span></div>
         {discount > 0 && <div className="flex justify-between gap-3"><span className="text-[#64748B]">Discount</span><span>-{formatPKR(discount)}</span></div>}
         <div className="flex justify-between gap-3 border-t border-[#CBD5E1] pt-2 text-[14px] font-bold"><span>Total</span><span>{formatPKR(total)}</span></div>
-        <div className="flex justify-between gap-3 pt-1"><span className="text-[#64748B]">Payment</span><span>{method === 'cash' ? 'Cash' : 'Bank transfer'}</span></div>
+        <div className="flex justify-between gap-3 pt-1"><span className="text-[#64748B]">Payment</span><span>{{ cash: 'Cash', bank_transfer: 'Bank transfer', credit: 'Credit' }[method] || method}</span></div>
         <div className="flex justify-between gap-3"><span className="text-[#64748B]">{method === 'cash' ? 'Received (Cash)' : 'Received'}</span><span>{formatPKR(amountTendered)}</span></div>
+        <div className="flex justify-between gap-3"><span>Status</span><strong>{balanceDue === 0 ? 'Paid' : amountPaid > 0 ? 'Part paid' : 'Unpaid'}</strong></div>
+        {advanceUsed > 0 && <div className="flex justify-between gap-3"><span>Advance applied</span><span>{formatPKR(advanceUsed)}</span></div>}
         {change > 0 && <div className="flex justify-between gap-3 font-semibold"><span>Change</span><span>{formatPKR(change)}</span></div>}
         {balanceDue > 0 && order.customer_id && <div className="flex justify-between gap-3 font-semibold text-[#9A3412]"><span>Balance on account</span><span>{formatPKR(balanceDue)}</span></div>}
       </section>
@@ -98,7 +117,7 @@ export default function Receipt({ sale }) {
 
       <footer className="border-t border-[#CBD5E1] pt-3 text-center">
         <p className="font-semibold">Thank you for shopping with us.</p>
-        <p className="mt-1 text-[9px] text-[#64748B]">Keep this receipt for exchanges and returns.</p>
+        <p className="mt-1 text-[9px] text-[#64748B]">Developed by Huzaifa Ihsan</p>
       </footer>
     </article>
   );

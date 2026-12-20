@@ -52,7 +52,7 @@ export default function LoginPage() {
           fullName: form.fullName.trim(),
           phone: form.phone.trim(),
         });
-        navigate('/', { replace: true });
+        navigate(returnTo, { replace: true });
       }
     } catch (err) {
       setError(authErrorMessage(err));
