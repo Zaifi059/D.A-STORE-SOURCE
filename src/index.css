@@ -2,6 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+.customization-field {
+  @apply h-12 w-full rounded-xl border px-4 text-sm font-medium transition;
+  color-scheme: dark;
+  border-color: #6e572c;
+  background-color: #211b13;
+  color: #fff3d8;
+}
+
+.customization-field:is(:hover, :focus-visible) {
+  border-color: #d9b947;
+}
+
+select.customization-field {
+  padding-inline-end: 2.5rem;
+}
+
+.customization-field:focus-visible {
+  outline: 2px solid #d9b947;
+  outline-offset: 2px;
+}
+
+.customization-field option {
+  background-color: #211b13;
+  color: #fff3d8;
+}
+
 html, body, #root { min-height: 100%; }
 
 body {

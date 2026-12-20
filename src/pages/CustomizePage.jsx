@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronDown } from 'lucide-react';
 import { useProducts } from '../hooks/useProducts';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -66,9 +67,29 @@ export default function CustomizePage() {
       {!user ? <Link to="/login?returnTo=/customize" className="inline-block rounded-full bg-amber-300 px-5 py-2 font-semibold text-black">Sign in to upload a design</Link> :
       <div className="space-y-4 rounded-xl border border-white/15 p-5">
         <div className="grid gap-4 sm:grid-cols-3">
-          <label>Technique<select name="method" value={details.method} onChange={change} className={inputCls + ' bg-neutral-900'}><option>Print</option><option>Embroidery</option></select></label>
-          <label>Placement<select name="placement" value={details.placement} onChange={change} className={inputCls + ' bg-neutral-900'}>{['Front','Back','Sleeve','Chest'].map(p => <option key={p}>{p}</option>)}</select></label>
-          <label>Quantity<input name="quantity" type="number" min="1" max="100" required value={details.quantity} onChange={change} className={inputCls}/></label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-[#EBD9A5]">Technique</span>
+            <span className="relative block">
+              <select name="method" value={details.method} onChange={change} className="customization-field appearance-none">
+                <option>Print</option>
+                <option>Embroidery</option>
+              </select>
+              <ChevronDown aria-hidden="true" size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#D9B947]" />
+            </span>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-[#EBD9A5]">Placement</span>
+            <span className="relative block">
+              <select name="placement" value={details.placement} onChange={change} className="customization-field appearance-none">
+                {['Front', 'Back', 'Sleeve', 'Chest'].map(placement => <option key={placement}>{placement}</option>)}
+              </select>
+              <ChevronDown aria-hidden="true" size={17} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#D9B947]" />
+            </span>
+          </label>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-semibold text-[#EBD9A5]">Quantity</span>
+            <input name="quantity" type="number" inputMode="numeric" min="1" max="100" required value={details.quantity} onChange={change} className="customization-field" />
+          </label>
         </div>
         <label className="block">Design file (JPG or PNG, up to 2 MB)<input required type="file" accept="image/jpeg,image/png" onChange={e => setArt(e.target.files[0])} className={inputCls}/></label>
         <label className="block">Design notes, size and color<textarea name="notes" maxLength={1000} value={details.notes} onChange={change} className={inputCls}/></label>
