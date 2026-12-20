@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import StoreMark from '../StoreMark';
 import {
   Activity, BarChart3, ChevronDown, CircleDollarSign, ClipboardList, ExternalLink,
   LayoutDashboard, Package, ReceiptText, Settings, ShoppingBag, ShoppingCart,
@@ -83,8 +84,8 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile, isA
       {mobileOpen && <button className="fixed inset-0 z-40 bg-black/60 lg:hidden" onClick={onCloseMobile} aria-label="Close navigation" />}
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-[#253244] bg-[#0B111B] transition-[width,transform] duration-200 lg:static lg:translate-x-0 ${collapsed ? 'lg:w-[76px]' : 'lg:w-[248px]'} ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className={`relative flex h-16 shrink-0 items-center border-b border-[#253244] ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
-          <Link to="/dashboard" onClick={onCloseMobile} className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FF7818] text-white shadow-lg shadow-orange-950/30"><ShoppingBag size={19} /></span>
+          <Link to="/dashboard" aria-label="D.A Store dashboard" onClick={onCloseMobile} className="flex min-w-0 items-center gap-2.5">
+            <StoreMark className="h-10" />
             {!collapsed && <span className="min-w-0"><span className="block truncate text-sm font-bold tracking-wide text-[#F5F7FA]">D.A STORE</span><span className="block text-[9px] font-medium uppercase tracking-[.16em] text-[#91A0B5]">Retail operations</span></span>}
           </Link>
           {!collapsed && <button onClick={onCloseMobile} className="rounded-md p-1.5 text-[#91A0B5] hover:bg-[#151F2B] lg:hidden" aria-label="Close navigation"><X size={17} /></button>}

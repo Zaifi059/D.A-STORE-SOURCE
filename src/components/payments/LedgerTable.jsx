@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Printer } from 'lucide-react';
+import StoreMark from '../StoreMark';
 import { supabase } from '../../lib/supabase';
 import { formatPKR } from '../../lib/format';
 import { withRunningBalance } from '../../lib/ledger';
@@ -40,7 +41,10 @@ export default function LedgerTable({ customer, refreshKey, summary }) {
 
       <div id="statement-print" className="overflow-x-auto rounded-xl border border-[#253244] bg-[#111A25]">
         <div className="hidden p-4 print:block">
-          <p className="text-lg font-bold">D.A STORE — Customer statement</p>
+          <div className="flex items-center gap-2">
+            <StoreMark className="h-9" />
+            <p className="text-lg font-bold">D.A STORE — Customer statement</p>
+          </div>
           <p>{customer.full_name} ({customer.customer_code}) · {customer.phone}</p>
           {summary && <p>Balance owed: {formatPKR(summary.outstanding)}</p>}
         </div>

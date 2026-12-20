@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import StoreMark from '../components/StoreMark';
 import { ArrowLeft, CheckCircle2, Loader2, Printer, Upload } from 'lucide-react';
 import BankPaymentQr from '../components/payments/BankPaymentQr';
 import { supabase } from '../lib/supabase';
@@ -51,7 +52,7 @@ export default function OrderPaymentPage() {
     <section id="payment-invoice" className="invoice-sheet overflow-hidden rounded-3xl border border-white/10 bg-white text-[#17191D] shadow-2xl">
       <header className="invoice-header flex items-center justify-between gap-5 bg-[#111318] px-5 py-6 text-white sm:px-8">
         <div className="flex items-center gap-3">
-          <span className="invoice-monogram flex h-11 w-11 items-center justify-center rounded-xl bg-[#C9A227] text-sm font-black text-[#111318]">DA</span>
+          <StoreMark className="h-12" />
           <div><p className="text-xl font-extrabold tracking-tight">D.A STORE</p><p className="mt-1 text-[9px] font-semibold tracking-[.2em] text-white/65">CLOTHING &amp; FASHION</p></div>
         </div>
         <div className="text-right"><p className="text-[10px] font-bold tracking-[.18em] text-white/65">CUSTOMER INVOICE</p><h1 className="mt-1 text-2xl font-extrabold sm:text-3xl">ORDER #{invoice.order_number}</h1></div>

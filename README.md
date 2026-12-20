@@ -77,7 +77,7 @@ Install the storefront on a phone or contact the store through its admin-configu
 | **Point of Sale** | A browser-based POS workspace for retail operations |
 | **Admin dashboard** | Administrative tools for managing the store |
 | **Live inventory** | Real-time inventory functionality powered by the backend |
-| **Mobile web app** | Installable storefront with a service worker and home-screen instructions |
+| **Mobile web app** | Installable storefront with the official D.A Store artwork on the home screen and at launch, a service worker, and installation instructions |
 | **Customer support** | WhatsApp action button configured from admin settings |
 | **Reports and receipts** | Sales and stock PDFs plus a thermal-friendly sales receipt |
 | **Role-aware access** | Customer, cashier, and admin roles |

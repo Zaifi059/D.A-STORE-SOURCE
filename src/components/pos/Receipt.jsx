@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import StoreMark from '../StoreMark';
 import { formatPKR } from '../../lib/format';
 import { buildRaastP2PPayload } from '../../lib/raastQr';
 import { createQrDataUrl } from '../../lib/qrCode';
@@ -36,7 +37,10 @@ export default function Receipt({ sale }) {
   return (
     <article id="receipt-print" className="mx-auto w-[302px] bg-white px-4 py-5 font-sans text-[11px] leading-[1.45] text-[#111827]">
       <header className="border-b-2 border-[#14532D] pb-3 text-center">
-        <p className="font-display text-[23px] font-bold tracking-wide">D.A STORE</p>
+        <div className="flex items-center justify-center gap-2">
+          <StoreMark className="h-9" />
+          <p className="font-display text-[23px] font-bold tracking-wide">D.A STORE</p>
+        </div>
         <p className="mt-1 text-[9px] font-semibold uppercase tracking-[.2em] text-[#166534]">Sales receipt</p>
         <p className="mt-1 text-[9px] text-[#64748B]">Clothing &amp; Fashion · PKR</p>
       </header>
