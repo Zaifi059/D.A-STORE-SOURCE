@@ -3,7 +3,7 @@
 <img src="https://img.shields.io/badge/D.A%20STORE-FASHION%20REDEFINED-111111?style=for-the-badge&labelColor=000000" alt="D.A STORE"/>
 
 # D.A STORE
-### dastore-v3.netlify.app
+### dastore.online
 ### THE DIGITAL HOME OF MODERN MENSWEAR
 
 **Discover. Shop. Get support.**
