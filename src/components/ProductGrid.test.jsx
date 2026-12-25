@@ -63,6 +63,17 @@ describe('ProductGrid', () => {
     expect(cards[cards.length - 1].textContent).toContain('Charcoal Suit');
   });
 
+  it('honors admin New Arrivals flags without hiding ordinary shop listings', () => {
+    fixtureList = products.map((product) => ({ ...product, is_new: product.name === 'Oxford Shirt' }));
+    const { unmount } = renderAt('/new-arrivals', { sortBy: 'newest', newOnly: true });
+    expect(screen.getByText('Oxford Shirt')).toBeInTheDocument();
+    expect(screen.queryByText('Charcoal Suit')).not.toBeInTheDocument();
+    unmount();
+    renderAt('/shop');
+    expect(screen.getByText('Charcoal Suit')).toBeInTheDocument();
+    expect(screen.getByText('Oxford Shirt')).toBeInTheDocument();
+  });
+
   it('switches category when a pill is clicked', () => {
     fixtureList = products;
     renderAt('/shop');

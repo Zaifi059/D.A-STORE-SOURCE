@@ -68,7 +68,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="shop" element={<><Link to="/customize" className="mb-4 inline-block rounded-full border border-amber-400/50 px-5 py-2 font-semibold text-amber-200">Customizable</Link><ProductGrid title="Shop" /></>} />
         <Route path="customize" element={<CustomizePage />} />
-        <Route path="new-arrivals" element={<ProductGrid title="New Arrivals" sortBy="newest" />} />
+        <Route path="new-arrivals" element={<ProductGrid title="New Arrivals" sortBy="newest" newOnly />} />
         <Route path="collections" element={<CollectionsPage />} />
         <Route path="favorites" element={<FavoritesPage />} />
         <Route path="cart" element={<CartPage />} />

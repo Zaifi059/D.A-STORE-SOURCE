@@ -8,7 +8,7 @@ const inputCls =
 
 const blank = {
   name: '', description: '', price: '', category: '',
-  barcode: '', sku: '', stock_count: '0', is_active: true, customizable: false, custom_unit_price: '',
+  barcode: '', sku: '', stock_count: '0', is_active: true, is_new: true, customizable: false, custom_unit_price: '',
 };
 
 function previewFor(file) {
@@ -28,7 +28,7 @@ export default function ProductForm({ product, onClose }) {
           name: product.name, description: product.description ?? '', price: String(product.price),
           category: product.category ?? '',
           barcode: product.barcode ?? '', sku: product.sku ?? '',
-          stock_count: String(product.stock_count), is_active: product.is_active, customizable: Boolean(product.customizable), custom_unit_price: product.custom_unit_price ?? '',
+          stock_count: String(product.stock_count), is_active: product.is_active, is_new: Boolean(product.is_new), customizable: Boolean(product.customizable), custom_unit_price: product.custom_unit_price ?? '',
         }
       : blank
   );
@@ -178,6 +178,7 @@ export default function ProductForm({ product, onClose }) {
         barcode: f.barcode.trim() || null,
         sku: f.sku.trim() || null,
         is_active: f.is_active,
+        is_new: f.is_new,
         customizable: f.customizable,
         custom_unit_price: f.customizable && f.custom_unit_price !== '' ? Number(f.custom_unit_price) : null,
         image_url: imageRows[0]?.image_url ?? null,
@@ -325,6 +326,13 @@ export default function ProductForm({ product, onClose }) {
           <input type="checkbox" checked={f.is_active} onChange={(event) => setF((s) => ({ ...s, is_active: event.target.checked }))} className="accent-[#FF7818]" />
           Active (visible in store and POS)
         </label>
+        <div className="rounded-lg border border-[#253244] bg-[#080D14]/50 px-3 py-2.5">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={f.is_new} onChange={(event) => setF((s) => ({ ...s, is_new: event.target.checked }))} className="accent-[#FF7818]" />
+            Show in New Arrivals
+          </label>
+          <p className="ml-5 mt-1 text-xs text-[#91A0B5]">Show this active product in the homepage 3D rail and New Arrivals page. Uncheck to remove it from New Arrivals only.</p>
+        </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.customizable} onChange={e => setF({...f, customizable:e.target.checked})}/>Offer as a customizable article</label>
         {f.customizable && <label className="block text-sm">Suggested customization price per piece (PKR)
           <input className={inputCls} type="number" min="0.01" max="99999999.99" step=".01" value={f.custom_unit_price} onChange={set('custom_unit_price')} placeholder="Optional admin estimate" />

@@ -6,6 +6,7 @@ import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 import { mergeCollections } from '../lib/collections';
 import ProductCard from './ProductCard';
+import NewArrivalsRail from './NewArrivalsRail';
 
 const BENEFITS = [
   { title: 'Premium Quality', Icon: Award },
@@ -126,9 +127,9 @@ function NewsletterSignup() {
 
 export default function StorefrontHome() {
   const { products, loading, error, refresh } = useProducts();
-  const newest = useMemo(() => [...products].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [products]);
-  const featured = useMemo(() => products.filter((product) => product.is_featured), [products]);
-  return <div><BrandHero /><div className="mx-auto w-full max-w-7xl px-4 sm:px-6"><HeroOffers /><FeatureStrip /><CollectionTiles products={products} /><div id="the-collection" className="scroll-mt-32">
-    {loading ? <div aria-label="Loading products" className="my-12 grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-white/5" />)}</div> : error ? <div role="alert" className="my-12 rounded-2xl border border-red-500/20 p-5 text-sm text-red-300">Couldn’t load the collection. <button onClick={refresh} className="underline underline-offset-2">Try again</button></div> : <><HomeProductSection title="New Arrivals" products={newest} /><HomeProductSection title="Best Sellers" products={featured} /><HomeProductSection title="Shop the collection" products={products} /></>}
+  return <div><BrandHero /><div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+    {!loading && !error && <NewArrivalsRail products={products} />}
+    <HeroOffers /><FeatureStrip /><CollectionTiles products={products} /><div id="the-collection" className="scroll-mt-32">
+    {loading ? <div aria-label="Loading products" className="my-12 grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-white/5" />)}</div> : error ? <div role="alert" className="my-12 rounded-2xl border border-red-500/20 p-5 text-sm text-red-300">Couldn’t load the collection. <button onClick={refresh} className="underline underline-offset-2">Try again</button></div> : <HomeProductSection title="Shop the collection" products={products} />}
   </div><NewsletterSignup /></div></div>;
 }
