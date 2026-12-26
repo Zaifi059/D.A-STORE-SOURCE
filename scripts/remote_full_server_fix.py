@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy storage API + product fixes, migrate, wipe operational data, rebuild stack."""
+"""Deploy stack + migrate. Data wipe only when WIPE_OPERATIONAL_DATA=1 (never by default)."""
 import os
 import sys
 import tarfile
@@ -82,17 +82,20 @@ def main() -> int:
         client.close()
         return code
 
-    wipe = r"""
+    if os.environ.get("WIPE_OPERATIONAL_DATA") == "1":
+        log("WIPE_OPERATIONAL_DATA=1 — running reset SQL (explicit opt-in only)")
+        wipe = r"""
 set -e
 cd /opt/da-store
 set -a && source .env && set +a
 docker exec -i da-store-postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 < scripts/reset_operational_data.sql
-docker exec da-store-api sh -c 'rm -rf /data/uploads/product-images/* 2>/dev/null; mkdir -p /data/uploads/product-images; echo uploads_cleared'
 """
-    code, _ = run(client, wipe, timeout=300)
-    if code != 0:
-        client.close()
-        return code
+        code, _ = run(client, wipe, timeout=300)
+        if code != 0:
+            client.close()
+            return code
+    else:
+        log("Skipping data wipe (set WIPE_OPERATIONAL_DATA=1 only if you intend to clear the catalog)")
 
     verify = r"""
 set -a && source /opt/da-store/.env && set +a

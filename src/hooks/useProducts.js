@@ -4,11 +4,13 @@ import { normalizeProductImageUrl } from '../lib/storage';
 
 export function normalizeProductRow(row) {
   if (!row) return row;
-  const product_images = (row.product_images ?? []).map((image) => ({
-    ...image,
-    image_url: image.image_url ? normalizeProductImageUrl(image.image_url) : image.image_url,
-  }));
-  const primaryFromGallery = product_images.find((image) => image.position === 0)?.image_url;
+  const product_images = [...(row.product_images ?? [])]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .map((image) => ({
+      ...image,
+      image_url: image.image_url ? normalizeProductImageUrl(image.image_url) : image.image_url,
+    }));
+  const primaryFromGallery = product_images[0]?.image_url;
   const image_url = normalizeProductImageUrl(row.image_url || primaryFromGallery || '');
   return {
     ...row,
@@ -18,7 +20,8 @@ export function normalizeProductRow(row) {
 }
 
 // Products with their size/color variants in one query.
-export const PRODUCT_SELECT = '*, product_variants(id, size, color, sku, price_override, stock_count, is_active)';
+export const PRODUCT_SELECT =
+  '*, product_variants(id, size, color, sku, price_override, stock_count, is_active), product_images(id, image_url, image_path, position)';
 export const PRODUCT_DETAIL_SELECT = `${PRODUCT_SELECT}, product_images(id, image_url, image_path, position)`;
 
 /**

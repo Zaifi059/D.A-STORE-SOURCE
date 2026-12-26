@@ -129,6 +129,11 @@ export default function ProductForm({ product, onClose }) {
     setImages((current) => [...current, ...additions]);
   };
 
+  const queueStorageCleanup = (image) => {
+    const path = image?.image_path || productImagePathFromUrl(image?.image_url);
+    if (path) setCleanupPaths((current) => [...new Set([...current, path])]);
+  };
+
   const replaceImage = (index, event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -138,10 +143,11 @@ export default function ProductForm({ product, onClose }) {
       setError('Choose an image file.');
       return;
     }
-    const replacement = { file, preview_url: previewFor(file) };
+    const replacement = { file, preview_url: previewFor(file), image_url: null, image_path: null };
     setImages((current) => current.map((image, i) => {
       if (i !== index) return image;
       revokePreview(image);
+      queueStorageCleanup(image);
       return { ...image, ...replacement };
     }));
   };
@@ -150,6 +156,7 @@ export default function ProductForm({ product, onClose }) {
     setImages((current) => {
       const removed = current[index];
       revokePreview(removed);
+      queueStorageCleanup(removed);
       return current.filter((_, i) => i !== index);
     });
     setError('');
@@ -165,8 +172,11 @@ export default function ProductForm({ product, onClose }) {
     let productSaved = false;
     try {
       const imageRows = [];
+      const supersededPaths = [];
       for (const [position, image] of images.entries()) {
         if (image.file) {
+          const superseded = image.image_path || productImagePathFromUrl(image.image_url);
+          if (superseded) supersededPaths.push(superseded);
           const upload = await uploadProductImage(image.file, id, position);
           uploadedPaths.push(upload.path);
           imageRows.push({
@@ -243,6 +253,7 @@ export default function ProductForm({ product, onClose }) {
       const keepPaths = new Set(imageRows.map((image) => image.image_path).filter(Boolean));
       const removedPaths = [
         ...cleanupPaths,
+        ...supersededPaths,
         ...initialImagesRef.current.map((image) => image.image_path || productImagePathFromUrl(image.image_url)),
       ].filter((path) => path && !keepPaths.has(path));
 
