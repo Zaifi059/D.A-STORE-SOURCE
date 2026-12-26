@@ -1,5 +1,21 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { normalizeProductImageUrl } from '../lib/storage';
+
+export function normalizeProductRow(row) {
+  if (!row) return row;
+  const product_images = (row.product_images ?? []).map((image) => ({
+    ...image,
+    image_url: image.image_url ? normalizeProductImageUrl(image.image_url) : image.image_url,
+  }));
+  const primaryFromGallery = product_images.find((image) => image.position === 0)?.image_url;
+  const image_url = normalizeProductImageUrl(row.image_url || primaryFromGallery || '');
+  return {
+    ...row,
+    image_url: image_url || row.image_url,
+    product_images,
+  };
+}
 
 // Products with their size/color variants in one query.
 export const PRODUCT_SELECT = '*, product_variants(id, size, color, sku, price_override, stock_count, is_active)';
@@ -9,11 +25,12 @@ export const PRODUCT_DETAIL_SELECT = `${PRODUCT_SELECT}, product_images(id, imag
  * Realtime updates send the product row without its nested variants,
  * so keep the variants we already loaded when a row changes.
  */
-export const mergeRow = (prev, row) => ({
-  ...row,
-  product_variants: prev?.product_variants ?? row?.product_variants ?? [],
-  product_images: prev?.product_images ?? row?.product_images ?? [],
-});
+export const mergeRow = (prev, row) =>
+  normalizeProductRow({
+    ...row,
+    product_variants: prev?.product_variants ?? row?.product_variants ?? [],
+    product_images: prev?.product_images ?? row?.product_images ?? [],
+  });
 
 const isExpiredJwt = (error) =>
   error?.code === 'PGRST301' || /jwt expired/i.test(error?.message ?? '');
@@ -55,7 +72,7 @@ export function useProducts() {
         if (!active) return;
         if (err) setError(err.message);
         else {
-          setProducts(data ?? []);
+          setProducts((data ?? []).map(normalizeProductRow));
           setError('');
         }
         setLoading(false);
@@ -128,7 +145,7 @@ export function useProduct(id) {
         if (!active) return;
         if (err) setError(err.message);
         else {
-          setProduct(data);
+          setProduct(normalizeProductRow(data));
           setError('');
         }
         setLoading(false);
@@ -180,7 +197,17 @@ export function useProduct(id) {
             .order('position'))
             .then(({ data }) => {
               if (!active || !data) return;
-              setProduct((prev) => (prev ? { ...prev, product_images: data } : prev));
+              setProduct((prev) => (
+                prev
+                  ? normalizeProductRow({
+                    ...prev,
+                    product_images: (data ?? []).map((image) => ({
+                      ...image,
+                      image_url: normalizeProductImageUrl(image.image_url),
+                    })),
+                  })
+                  : prev
+              ));
             });
         }
       )
@@ -212,7 +239,7 @@ export function useAllProducts() {
         if (!active) return;
         if (err) setError(err.message);
         else {
-          setProducts(data ?? []);
+          setProducts((data ?? []).map(normalizeProductRow));
           setError('');
         }
         setLoading(false);

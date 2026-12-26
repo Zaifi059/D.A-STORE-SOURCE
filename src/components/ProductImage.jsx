@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Shirt } from 'lucide-react';
+import { normalizeProductImageUrl } from '../lib/storage';
 
 export default function ProductImage({ src, alt = '', className = '', loading = 'lazy', width, height, decoding, onError, onClick }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = useMemo(() => normalizeProductImageUrl(src), [src]);
 
-  useEffect(() => setFailed(false), [src]);
+  useEffect(() => setFailed(false), [resolvedSrc]);
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div
         role={alt ? 'img' : undefined}
@@ -22,7 +24,7 @@ export default function ProductImage({ src, alt = '', className = '', loading = 
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading={loading}
       width={width}

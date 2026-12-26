@@ -7,13 +7,50 @@ export const BUCKETS = {
 const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
 const MAX_COMPRESSED_BYTES = 300 * 1024;
 
+const PUBLIC_OBJECT_PREFIX = '/storage/v1/object/public/';
+
+/** Docker nginx serves uploads at /storage/...; uploads use /api/storage/... */
+export function normalizeProductImageUrl(url) {
+  if (!url) return '';
+  const trimmed = String(url).trim();
+  if (trimmed.startsWith('blob:') || trimmed.startsWith('data:')) return trimmed;
+  try {
+    const base = typeof window !== 'undefined' ? window.location.origin : 'https://localhost';
+    const parsed = new URL(trimmed, base);
+    parsed.pathname = parsed.pathname.replace(
+      /^\/api\/storage\/v1\/object\/public\//,
+      `${PUBLIC_OBJECT_PREFIX}`,
+    );
+    if (typeof window !== 'undefined') {
+      parsed.protocol = window.location.protocol;
+      parsed.host = window.location.host;
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed.replace('/api/storage/v1/object/public/', `${PUBLIC_OBJECT_PREFIX}`);
+  }
+}
+
+export function productPublicImageUrl(objectPath) {
+  if (!objectPath) return '';
+  const path = String(objectPath).replace(/^\/+/, '');
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${origin}${PUBLIC_OBJECT_PREFIX}${BUCKETS.PRODUCTS}/${path}`;
+}
+
 export function productImagePathFromUrl(url) {
   if (!url) return null;
-  const markers = ['/object/public/products/', '/object/public/product-images/'];
-  const marker = markers.find((item) => url.includes(item));
+  const normalized = normalizeProductImageUrl(url);
+  const markers = [
+    '/object/public/products/',
+    '/object/public/product-images/',
+    `${PUBLIC_OBJECT_PREFIX}products/`,
+    `${PUBLIC_OBJECT_PREFIX}product-images/`,
+  ];
+  const marker = markers.find((item) => normalized.includes(item));
   if (!marker) return null;
-  const markerIndex = url.indexOf(marker);
-  return decodeURIComponent(url.slice(markerIndex + marker.length).split('?')[0]) || null;
+  const markerIndex = normalized.indexOf(marker);
+  return decodeURIComponent(normalized.slice(markerIndex + marker.length).split('?')[0]) || null;
 }
 
 function validateImage(file) {
@@ -83,8 +120,12 @@ export async function uploadProductImage(file, productId = 'unassigned', positio
   });
   if (error) throw error;
 
-  const { data } = supabase.storage.from(BUCKETS.PRODUCTS).getPublicUrl(path);
-  return { path, publicUrl: data.publicUrl, size: compressed.size, contentType: compressed.type };
+  return {
+    path,
+    publicUrl: productPublicImageUrl(path),
+    size: compressed.size,
+    contentType: compressed.type,
+  };
 }
 
 export async function deleteProductImage(path) {

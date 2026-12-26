@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { deleteProductImages, productImagePathFromUrl, uploadProductImage } from '../../lib/storage';
+import {
+  deleteProductImages,
+  normalizeProductImageUrl,
+  productImagePathFromUrl,
+  uploadProductImage,
+} from '../../lib/storage';
 import { hasVariantRows, sellableUnits } from '../../lib/pricing';
 
 const inputCls =
@@ -79,14 +84,17 @@ export default function ProductForm({ product, onClose }) {
           : product.image_url
             ? [{ image_url: product.image_url, image_path: product.image_path, position: 0 }]
             : [];
-        const loadedImages = rows.map((row) => ({
-          id: row.id,
-          image_url: row.image_url,
-          image_path: row.image_path || productImagePathFromUrl(row.image_url),
-          position: row.position,
-          preview_url: row.image_url,
-          file: null,
-        }));
+        const loadedImages = rows.map((row) => {
+          const imageUrl = normalizeProductImageUrl(row.image_url);
+          return {
+            id: row.id,
+            image_url: imageUrl,
+            image_path: row.image_path || productImagePathFromUrl(imageUrl),
+            position: row.position,
+            preview_url: imageUrl,
+            file: null,
+          };
+        });
         initialImagesRef.current = loadedImages;
         setImages(loadedImages);
         setImagesLoading(false);
@@ -168,10 +176,11 @@ export default function ProductForm({ product, onClose }) {
             position,
           });
         } else if (image.image_url) {
+          const imageUrl = normalizeProductImageUrl(image.image_url);
           imageRows.push({
             product_id: id,
-            image_url: image.image_url,
-            image_path: image.image_path || productImagePathFromUrl(image.image_url),
+            image_url: imageUrl,
+            image_path: image.image_path || productImagePathFromUrl(imageUrl),
             position,
           });
         }
@@ -283,7 +292,7 @@ export default function ProductForm({ product, onClose }) {
             <div className="grid grid-cols-3 gap-2">
               {images.map((image, index) => (
                 <div key={image.id || image.image_path || image.preview_url} className="relative overflow-hidden rounded-lg border border-[#253244] bg-[#080D14]">
-                  <img src={image.preview_url || image.image_url} alt={`Product image ${index + 1}`} className="aspect-square w-full object-cover" />
+                  <img src={normalizeProductImageUrl(image.preview_url || image.image_url)} alt={`Product image ${index + 1}`} className="aspect-square w-full object-cover" />
                   <div className="flex items-center justify-between gap-1 p-1.5">
                     <label className="cursor-pointer rounded bg-[#151F2B] px-2 py-1 text-xs hover:text-[#FF9A45]">
                       Replace

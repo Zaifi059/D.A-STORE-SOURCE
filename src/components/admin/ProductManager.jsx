@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Layers, Loader2, Pencil, Plus, Search, Shirt, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatPKR } from '../../lib/format';
-import { deleteProductImages, productImagePathFromUrl } from '../../lib/storage';
+import { deleteProductImages, normalizeProductImageUrl, productImagePathFromUrl } from '../../lib/storage';
 import { LOW_STOCK_THRESHOLD } from '../StockBadge';
 import ProductForm from './ProductForm';
 import VariantsDialog from './VariantsDialog';
@@ -143,7 +143,7 @@ export default function ProductManager({ products, loading, lowOnly, setLowOnly 
                     <div className="flex items-center gap-3">
                       <div className="h-12 w-10 shrink-0 overflow-hidden rounded bg-[#151F2B]">
                         {p.image_url
-                          ? <img src={p.image_url} alt="" className="h-full w-full object-cover" />
+                          ? <img src={normalizeProductImageUrl(p.image_url)} alt="" className="h-full w-full object-cover" />
                           : <div className="flex h-full items-center justify-center"><Shirt className="h-4 w-4 text-[#91A0B5]" /></div>}
                       </div>
                       <div className="min-w-0">
