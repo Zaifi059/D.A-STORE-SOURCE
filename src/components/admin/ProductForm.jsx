@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { ensureCategoryByName } from '../../lib/categoryAdmin';
 import {
   deleteProductImages,
   normalizeProductImageUrl,
@@ -51,7 +52,7 @@ export default function ProductForm({ product, onClose }) {
 
   useEffect(() => {
     let alive = true;
-    supabase.from('categories').select('name').eq('is_active', true).order('sort_order')
+    supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order')
       .then(({ data, error: catError }) => {
         if (!alive) return;
         if (catError) setCategoryError(catError.message);
@@ -171,6 +172,9 @@ export default function ProductForm({ product, onClose }) {
     const uploadedPaths = [];
     let productSaved = false;
     try {
+      const categoryName = f.category.trim();
+      if (categoryName) await ensureCategoryByName(categoryName);
+
       const imageRows = [];
       const supersededPaths = [];
       for (const [position, image] of images.entries()) {
@@ -338,12 +342,23 @@ export default function ProductForm({ product, onClose }) {
 
         <div className="grid grid-cols-2 gap-3">
           <input required type="number" min="0" step="0.01" placeholder="Price (Rs.)" value={f.price} onChange={set('price')} className={inputCls} />
-          {categoryError && <p role="alert" className="text-xs text-red-300">{categoryError}</p>}
-          <select aria-label="Category" value={f.category} onChange={set('category')} className={inputCls}>
-            <option value="">Choose a collection</option>
-            {!categories.some((category) => category.name === f.category) && f.category && <option value={f.category}>{f.category}</option>}
-            {categories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}
-          </select>
+          <div className="space-y-1">
+            <input
+              aria-label="Collection"
+              list="product-collection-options"
+              placeholder="Choose or type collection name"
+              value={f.category}
+              onChange={set('category')}
+              className={inputCls}
+            />
+            <datalist id="product-collection-options">
+              {categories.map((category) => <option key={category.id || category.name} value={category.name} />)}
+            </datalist>
+            {categoryError && <p role="alert" className="text-xs text-red-300">{categoryError}</p>}
+            {!categories.length && !categoryError && (
+              <p className="text-xs text-[#91A0B5]">No collections yet — type a name and save; it will be created automatically.</p>
+            )}
+          </div>
           {isEdit || savedId
             ? (
               hasVariantRows(product)
