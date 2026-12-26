@@ -1,0 +1,103 @@
+# D.A STORE — Docker stack (PostgreSQL + API + nginx frontend with TLS)
+#
+# DATA SAFETY (read before any cleanup):
+#   - Named volume `da_store_pgdata` holds ALL PostgreSQL data.
+#   - NEVER run: docker compose down -v
+#   - NEVER run: docker volume rm da_store_pgdata
+#   - redeploy.ps1 / redeploy.sh only remove frontend & API containers/images and prune
+#     dangling build cache — they do NOT touch `da_store_pgdata`.
+#
+# First time (once per server):  .\setup-first-deploy.ps1   or   ./setup-first-deploy.sh
+# Later updates only:             .\redeploy.ps1            or   ./redeploy.sh
+# TLS (docker/ssl) and volume da_store_pgdata are created on first deploy and reused forever.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: da-store-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dastore}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dastore_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-dastore}
+    volumes:
+      - da_store_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - da-store-internal
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: da-store-postgrest
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${PGRST_AUTHENTICATOR_PASSWORD:-change_me_authenticator}@postgres:5432/${POSTGRES_DB:-dastore}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_AUTHENTICATOR_ROLE: authenticator
+      PGRST_JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret_min_32_chars}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - da-store-internal
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: da-store-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-dastore}:${POSTGRES_PASSWORD:-dastore_change_me}@postgres:5432/${POSTGRES_DB:-dastore}
+      JWT_SECRET: ${JWT_SECRET:-change_me_in_production}
+      UPLOAD_DIR: /data/uploads
+      MIGRATIONS_DIR: /app/migrations
+    volumes:
+      - da_store_uploads:/data/uploads
+      - ./supabase/migrations:/app/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - da-store-internal
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/api}
+        VITE_USE_LOCAL_POSTGRES: ${VITE_USE_LOCAL_POSTGRES:-true}
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
+    image: da-store-frontend:latest
+    container_name: da-store-frontend
+    restart: unless-stopped
+    ports:
+      # Panel App Port 5468 → container HTTPS :443 (Let's Encrypt in docker/ssl, synced from /etc/letsencrypt).
+      - '${HTTPS_PORT:-5468}:443'
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./docker/ssl:/etc/nginx/ssl:ro
+      - da_store_uploads:/var/lib/da-store-uploads:ro
+    depends_on:
+      - api
+      - postgrest
+    networks:
+      - da-store-internal
+
+networks:
+  da-store-internal:
+    driver: bridge
+
+volumes:
+  da_store_pgdata:
+    name: da_store_pgdata
+  da_store_uploads:
+    name: da_store_uploads

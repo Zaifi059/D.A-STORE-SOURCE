@@ -1,0 +1,3 @@
+-- Init scripts in this folder run only on first container start (empty volume).
+-- Apply full schema from supabase/migrations via backend migrator (in progress).
+-- Volume da_store_pgdata is never removed by redeploy scripts.

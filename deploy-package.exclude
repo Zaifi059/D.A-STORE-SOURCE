@@ -1,0 +1,13 @@
+# Paths omitted when packing for the server (see pack-for-server.ps1 / .sh).
+# STORE_FLAWS_REPORT.txt is optional — excluded from default archive.
+node_modules
+dist
+.git
+.env
+.cursor
+agent-transcripts
+coverage
+STORE_FLAWS_REPORT.txt
+*.dump
+*.sql.gz
+*backup*.sql
